@@ -1,9 +1,9 @@
-name: Build DG OS NEBULA ISO
+name: Build DG OS NEBULA V2 ISO
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [nebula-v2-debian]
     paths:
       - "config/**"
       - ".github/workflows/build-iso.yml"
@@ -13,36 +13,33 @@ permissions:
   contents: read
 
 concurrency:
-  group: nebula-iso-${{ github.ref }}
+  group: nebula-v2-iso-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build live ISO (Debian Trixie amd64)
+    name: Build DG OS NEBULA V2 in Debian Trixie
     runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie
     timeout-minutes: 360
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Install live-build tools
+      - name: Install build dependencies inside Debian container
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             live-build debootstrap xorriso squashfs-tools \
             syslinux-common syslinux-utils isolinux \
             grub-pc-bin grub-efi-amd64-bin grub-efi-ia32-bin \
-            mtools dosfstools rsync ca-certificates librsvg2-bin
+            mtools dosfstools rsync ca-certificates \
+            firmware-linux-free
 
-          # live-build invokes the legacy rsvg name through env during
-          # binary_syslinux; put the alias on the standard /usr/bin PATH.
-          sudo ln -sf /usr/bin/rsvg-convert /usr/bin/rsvg
-          test -x /usr/bin/rsvg
-          command -v rsvg
+      - name: Check out source
+        uses: actions/checkout@v4
 
-      - name: Configure DG OS NEBULA
+      - name: Configure Debian live-build
         run: |
-          sudo lb config \
+          lb config \
             --mode debian \
             --distribution trixie \
             --initsystem systemd \
@@ -62,52 +59,49 @@ jobs:
             --iso-volume "DGOS_NEBULA" \
             --bootappend-live "boot=live components username=nebula hostname=dg-os-nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us"
 
-      - name: Prepare Syslinux bootloader tree
+      - name: Prepare BIOS boot files without legacy SVG conversion
         run: |
-          set -e
-          test -d /usr/share/live/build/bootloaders/isolinux
-          test -s /usr/lib/ISOLINUX/isolinux.bin
-          test -s /usr/lib/syslinux/modules/bios/vesamenu.c32
+          set -eu
           mkdir -p config/bootloaders/isolinux
           cp -a /usr/share/live/build/bootloaders/isolinux/. config/bootloaders/isolinux/
           rm -f config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32
           install -m 0644 /usr/lib/ISOLINUX/isolinux.bin config/bootloaders/isolinux/isolinux.bin
           install -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 config/bootloaders/isolinux/vesamenu.c32
+          # live-build's legacy SVG conversion calls a removed 'rsvg' command.
+          # The V2 boot menu uses text mode, so omit SVG splash assets entirely.
+          find config/bootloaders/isolinux -type f \\( -name '*.svg' -o -name '*.svgz' \\) -delete
           test -s config/bootloaders/isolinux/isolinux.bin
           test -s config/bootloaders/isolinux/vesamenu.c32
+          if find config/bootloaders/isolinux -type f \\( -name '*.svg' -o -name '*.svgz' \\) | grep -q .; then
+            echo "SVG assets remain in the Syslinux tree"
+            exit 1
+          fi
 
       - name: Build ISO
         run: |
           set -o pipefail
-          sudo lb build 2>&1 | tee build.log
+          lb build 2>&1 | tee build.log
 
       - name: Verify live kernel and initrd
         run: |
           set -eu
-          sudo test -s binary/live/vmlinuz
-          sudo test -s binary/live/initrd.img
-          if sudo find binary/live -maxdepth 1 -type f -name 'vmlinuz-*' -print -quit | grep -q .; then
-            echo "Unexpected versioned kernel files remain in binary/live"
-            exit 1
-          fi
-          if sudo find binary/live -maxdepth 1 -type f -name 'initrd.img-*' -print -quit | grep -q .; then
-            echo "Unexpected versioned initrd files remain in binary/live"
-            exit 1
-          fi
+          test -s binary/live/vmlinuz
+          test -s binary/live/initrd.img
+          ! find binary/live -maxdepth 1 -type f -name 'vmlinuz-*' | grep -q .
+          ! find binary/live -maxdepth 1 -type f -name 'initrd.img-*' | grep -q .
 
-      - name: Find ISO and calculate checksum
+      - name: Calculate checksum
         id: iso
         run: |
           ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
           test -n "$ISO"
-          sudo sha256sum "$ISO" | tee SHA256SUMS
-          sudo chown "$USER:$USER" "$ISO"
+          sha256sum "$ISO" | tee SHA256SUMS
           echo "path=$ISO" >> "$GITHUB_OUTPUT"
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
         with:
-          name: dg-os-nebula-iso
+          name: dg-os-nebula-v2-iso
           path: |
             ${{ steps.iso.outputs.path }}
             SHA256SUMS
