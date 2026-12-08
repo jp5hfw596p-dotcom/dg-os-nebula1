@@ -44,8 +44,8 @@ ln -sf ../nebula-release-kernel-pin.service /etc/systemd/system/multi-user.targe
 
 # Debian Trixie ships rsvg-convert; live-build still invokes the legacy rsvg name.
 # The target is installed by the binary_syslinux stage, so this link may be dangling until then.
-mkdir -p /usr/local/bin
-ln -sf /usr/bin/rsvg-convert /usr/local/bin/rsvg
+mkdir -p /usr/bin
+ln -sf /usr/bin/rsvg-convert /usr/bin/rsvg
 
 # Stage the Syslinux files expected by live-build's BIOS ISO stage.
 mkdir -p /root/isolinux
