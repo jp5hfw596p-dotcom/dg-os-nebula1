@@ -42,11 +42,13 @@ jobs:
             --mirror-bootstrap https://deb.debian.org/debian \
             --mirror-chroot https://deb.debian.org/debian \
             --mirror-binary https://deb.debian.org/debian \
-            --security false \
+            --mirror-chroot-security https://security.debian.org/debian-security \
+            --mirror-binary-security https://security.debian.org/debian-security \
             --architectures amd64 \
             --archive-areas "main contrib non-free-firmware" \
             --binary-images iso-hybrid \
             --debian-installer false \
+            --linux-packages none \
             --apt-recommends true \
             --iso-application "DG OS NEBULA" \
             --iso-publisher "DG OS Project" \
