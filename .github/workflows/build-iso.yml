@@ -55,11 +55,22 @@ jobs:
             --iso-volume "DGOS_NEBULA" \
             --bootappend-live "boot=live components username=nebula hostname=dg-os-nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us"
 
-      - name: Enable Syslinux chroot hook
+      - name: Prepare Syslinux bootloader tree
         run: |
           set -e
-          chmod 0755 config/hooks/normal/9000-prepare-syslinux.hook.chroot
-          test -s config/hooks/normal/9000-prepare-syslinux.hook.chroot
+          # Use live-build's own Debian bootloader templates, but dereference
+          # absolute symlinks on the host before live-build copies them into chroot.
+          test -d /usr/share/live/build/bootloaders/isolinux
+          mkdir -p config/bootloaders/isolinux
+          cp -aL /usr/share/live/build/bootloaders/isolinux/. config/bootloaders/isolinux/
+          install -m 0644 /usr/lib/ISOLINUX/isolinux.bin config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 config/bootloaders/isolinux/vesamenu.c32
+          test -s config/bootloaders/isolinux/isolinux.bin
+          test -s config/bootloaders/isolinux/vesamenu.c32
+          if find config/bootloaders/isolinux -type l -print -quit | grep -q .; then
+            echo "Unexpected symlink remains in Syslinux bootloader tree" >&2
+            exit 1
+          fi
 
       - name: Build ISO
         run: |
