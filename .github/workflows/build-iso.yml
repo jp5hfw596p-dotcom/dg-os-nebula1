@@ -60,8 +60,8 @@ jobs:
           set -e
           test -f /usr/lib/ISOLINUX/isolinux.bin
           test -f /usr/lib/syslinux/modules/bios/vesamenu.c32
-          sudo install -D -m 0644 /usr/lib/ISOLINUX/isolinux.bin /root/isolinux/isolinux.bin
-          sudo install -D -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 /root/isolinux/vesamenu.c32
+          install -D -m 0644 /usr/lib/ISOLINUX/isolinux.bin config/includes.chroot/root/isolinux/isolinux.bin
+          install -D -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 config/includes.chroot/root/isolinux/vesamenu.c32
 
       - name: Build ISO
         run: |
