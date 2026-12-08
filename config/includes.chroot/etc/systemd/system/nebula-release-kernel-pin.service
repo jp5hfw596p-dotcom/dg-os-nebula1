@@ -1,0 +1,10 @@
+[Unit]
+Description=Release temporary DG OS NEBULA build-time kernel pin
+ConditionPathExists=/etc/apt/preferences.d/99-nebula-build-kernel.pref
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nebula-release-kernel-pin
+
+[Install]
+WantedBy=multi-user.target

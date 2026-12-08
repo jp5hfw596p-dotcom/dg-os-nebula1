@@ -59,13 +59,11 @@ jobs:
       - name: Prepare Syslinux bootloader tree
         run: |
           set -e
-          # Copy the live-build template without dereferencing its boot-file symlinks.
           test -d /usr/share/live/build/bootloaders/isolinux
           test -s /usr/lib/ISOLINUX/isolinux.bin
           test -s /usr/lib/syslinux/modules/bios/vesamenu.c32
           mkdir -p config/bootloaders/isolinux
           cp -a /usr/share/live/build/bootloaders/isolinux/. config/bootloaders/isolinux/
-          # Replace the template links with real bootloader files from installed packages.
           rm -f config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32
           install -m 0644 /usr/lib/ISOLINUX/isolinux.bin config/bootloaders/isolinux/isolinux.bin
           install -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 config/bootloaders/isolinux/vesamenu.c32
@@ -76,6 +74,16 @@ jobs:
         run: |
           set -o pipefail
           sudo lb build 2>&1 | tee build.log
+
+      - name: Verify live kernel and initrd
+        run: |
+          set -eu
+          sudo test -s binary/live/vmlinuz
+          sudo test -s binary/live/initrd.img
+          if sudo find binary/live -maxdepth 1 -type f \\( -name 'vmlinuz-*' -o -name 'initrd.img-*' \\) | grep -q .; then
+            echo "Unexpected versioned kernel/initrd files remain in binary/live"
+            exit 1
+          fi
 
       - name: Find ISO and calculate checksum
         id: iso

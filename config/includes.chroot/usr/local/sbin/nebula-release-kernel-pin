@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+PIN_FILE="/etc/apt/preferences.d/99-nebula-build-kernel.pref"
+rm -f "$PIN_FILE"
+
+# Release the temporary build-time dpkg holds so normal Debian kernel
+# security updates work after the first boot.
+apt-mark unhold linux-image-amd64 >/dev/null 2>&1 || true
+dpkg-query -W -f='${Package}\n' 'linux-image-[0-9]*' 2>/dev/null |
+while IFS= read -r PACKAGE; do
+  apt-mark unhold "$PACKAGE" >/dev/null 2>&1 || true
+done
+
+systemctl disable nebula-release-kernel-pin.service >/dev/null 2>&1 || true
