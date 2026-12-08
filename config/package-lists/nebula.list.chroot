@@ -1,4 +1,3 @@
-linux-image-amd64
 # Bootloader assets needed by live-build's BIOS ISO stage
 isolinux
 syslinux-common
