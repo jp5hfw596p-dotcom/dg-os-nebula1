@@ -49,6 +49,7 @@ jobs:
             --binary-images iso-hybrid \
             --debian-installer false \
             --linux-packages linux-image \
+            --firmware-chroot false \
             --apt-recommends false \
             --iso-application "DG OS NEBULA" \
             --iso-publisher "DG OS Project" \
