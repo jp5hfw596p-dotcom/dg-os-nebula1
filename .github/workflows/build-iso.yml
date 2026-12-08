@@ -34,8 +34,10 @@ jobs:
             grub-pc-bin grub-efi-amd64-bin grub-efi-ia32-bin \
             mtools dosfstools rsync ca-certificates librsvg2-bin
 
-          # live-build still calls the legacy `rsvg` command name.
-          sudo ln -sf /usr/bin/rsvg-convert /usr/local/bin/rsvg
+          # live-build invokes the legacy rsvg name through env during
+          # binary_syslinux; put the alias on the standard /usr/bin PATH.
+          sudo ln -sf /usr/bin/rsvg-convert /usr/bin/rsvg
+          test -x /usr/bin/rsvg
           command -v rsvg
 
       - name: Configure DG OS NEBULA
