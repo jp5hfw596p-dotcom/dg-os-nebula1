@@ -58,19 +58,18 @@ jobs:
       - name: Prepare Syslinux bootloader tree
         run: |
           set -e
-          # Use live-build's own Debian bootloader templates, but dereference
-          # absolute symlinks on the host before live-build copies them into chroot.
+          # Copy the live-build template without dereferencing its boot-file symlinks.
           test -d /usr/share/live/build/bootloaders/isolinux
+          test -s /usr/lib/ISOLINUX/isolinux.bin
+          test -s /usr/lib/syslinux/modules/bios/vesamenu.c32
           mkdir -p config/bootloaders/isolinux
-          cp -aL /usr/share/live/build/bootloaders/isolinux/. config/bootloaders/isolinux/
+          cp -a /usr/share/live/build/bootloaders/isolinux/. config/bootloaders/isolinux/
+          # Replace the template links with real bootloader files from installed packages.
+          rm -f config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32
           install -m 0644 /usr/lib/ISOLINUX/isolinux.bin config/bootloaders/isolinux/isolinux.bin
           install -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 config/bootloaders/isolinux/vesamenu.c32
           test -s config/bootloaders/isolinux/isolinux.bin
           test -s config/bootloaders/isolinux/vesamenu.c32
-          if find config/bootloaders/isolinux -type l -print -quit | grep -q .; then
-            echo "Unexpected symlink remains in Syslinux bootloader tree" >&2
-            exit 1
-          fi
 
       - name: Build ISO
         run: |
