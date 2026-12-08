@@ -37,7 +37,11 @@ jobs:
       - name: Configure DG OS NEBULA
         run: |
           sudo lb config \
+            --mode debian \
             --distribution trixie \
+            --mirror-bootstrap http://deb.debian.org/debian \
+            --mirror-chroot http://deb.debian.org/debian \
+            --mirror-binary http://deb.debian.org/debian \
             --architectures amd64 \
             --archive-areas "main contrib non-free-firmware" \
             --binary-images iso-hybrid \
@@ -50,6 +54,7 @@ jobs:
 
       - name: Build ISO
         run: |
+          set -o pipefail
           sudo lb build 2>&1 | tee build.log
 
       - name: Find ISO and calculate checksum
