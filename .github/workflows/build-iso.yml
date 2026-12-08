@@ -55,6 +55,14 @@ jobs:
             --iso-volume "DGOS_NEBULA" \
             --bootappend-live "boot=live components username=nebula hostname=dg-os-nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us"
 
+      - name: Prepare Syslinux boot files
+        run: |
+          set -e
+          test -f /usr/lib/ISOLINUX/isolinux.bin
+          test -f /usr/lib/syslinux/modules/bios/vesamenu.c32
+          sudo install -D -m 0644 /usr/lib/ISOLINUX/isolinux.bin /root/isolinux/isolinux.bin
+          sudo install -D -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 /root/isolinux/vesamenu.c32
+
       - name: Build ISO
         run: |
           set -o pipefail
