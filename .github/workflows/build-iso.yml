@@ -55,19 +55,11 @@ jobs:
             --iso-volume "DGOS_NEBULA" \
             --bootappend-live "boot=live components username=nebula hostname=dg-os-nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us"
 
-      - name: Prepare Syslinux boot files
+      - name: Enable Syslinux chroot hook
         run: |
           set -e
-          test -f /usr/lib/ISOLINUX/isolinux.bin
-          test -f /usr/lib/syslinux/modules/bios/vesamenu.c32
-          # live-build's binary Syslinux stage looks for these files under /root/isolinux
-          # on the build host; also keep copies in the chroot overlay for consistency.
-          sudo install -D -m 0644 /usr/lib/ISOLINUX/isolinux.bin /root/isolinux/isolinux.bin
-          sudo install -D -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 /root/isolinux/vesamenu.c32
-          install -D -m 0644 /usr/lib/ISOLINUX/isolinux.bin config/includes.chroot/root/isolinux/isolinux.bin
-          install -D -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 config/includes.chroot/root/isolinux/vesamenu.c32
-          sudo test -s /root/isolinux/isolinux.bin
-          sudo test -s /root/isolinux/vesamenu.c32
+          chmod 0755 config/hooks/normal/9000-prepare-syslinux.hook.chroot
+          test -s config/hooks/normal/9000-prepare-syslinux.hook.chroot
 
       - name: Build ISO
         run: |
