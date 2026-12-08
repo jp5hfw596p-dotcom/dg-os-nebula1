@@ -48,7 +48,7 @@ jobs:
             --binary-images iso-hybrid \
             --debian-installer false \
             --linux-packages none \
-            --apt-recommends true \
+            --apt-recommends false \
             --iso-application "DG OS NEBULA" \
             --iso-publisher "DG OS Project" \
             --iso-volume "DGOS_NEBULA" \
