@@ -67,20 +67,28 @@ jobs:
           rm -f config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32
           install -m 0644 /usr/lib/ISOLINUX/isolinux.bin config/bootloaders/isolinux/isolinux.bin
           install -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 config/bootloaders/isolinux/vesamenu.c32
-          # live-build's legacy SVG conversion calls a removed 'rsvg' command.
-          # The V2 boot menu uses text mode, so omit SVG splash assets entirely.
-          find config/bootloaders/isolinux -type f \\( -name '*.svg' -o -name '*.svgz' \\) -delete
+          # Remove SVG assets individually; avoid shell-sensitive find expressions.
+          find config/bootloaders/isolinux -type f -name '*.svg' -delete
+          find config/bootloaders/isolinux -type f -name '*.svgz' -delete
           test -s config/bootloaders/isolinux/isolinux.bin
           test -s config/bootloaders/isolinux/vesamenu.c32
-          if find config/bootloaders/isolinux -type f \\( -name '*.svg' -o -name '*.svgz' \\) | grep -q .; then
+          if find config/bootloaders/isolinux -type f -name '*.svg' -print -quit | grep -q .; then
             echo "SVG assets remain in the Syslinux tree"
+            exit 1
+          fi
+          if find config/bootloaders/isolinux -type f -name '*.svgz' -print -quit | grep -q .; then
+            echo "SVGZ assets remain in the Syslinux tree"
             exit 1
           fi
 
       - name: Build ISO
         run: |
-          set -o pipefail
-          lb build 2>&1 | tee build.log
+          set -eu
+          if ! lb build > build.log 2>&1; then
+            cat build.log
+            exit 1
+          fi
+          cat build.log
 
       - name: Verify live kernel and initrd
         run: |
