@@ -20,7 +20,6 @@ jobs:
   build:
     name: Build live ISO (Debian Trixie amd64)
     runs-on: ubuntu-24.04
-    container: debian:trixie
     timeout-minutes: 360
     steps:
       - name: Check out source
@@ -28,8 +27,8 @@ jobs:
 
       - name: Install live-build tools
         run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
             live-build debootstrap xorriso squashfs-tools \
             syslinux-common syslinux-utils isolinux \
             grub-pc-bin grub-efi-amd64-bin grub-efi-ia32-bin \
@@ -37,12 +36,11 @@ jobs:
 
       - name: Configure DG OS NEBULA
         run: |
-          lb config \
+          sudo lb config \
             --distribution trixie \
             --architectures amd64 \
             --archive-areas "main contrib non-free-firmware" \
             --binary-images iso-hybrid \
-            --bootloaders "grub-efi syslinux" \
             --debian-installer false \
             --apt-recommends true \
             --iso-application "DG OS NEBULA" \
@@ -52,14 +50,15 @@ jobs:
 
       - name: Build ISO
         run: |
-          lb build 2>&1 | tee build.log
+          sudo lb build 2>&1 | tee build.log
 
       - name: Find ISO and calculate checksum
         id: iso
         run: |
-          ISO="$(find . -maxdepth 1 -type f -name '*.iso' -print -quit)"
+          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
           test -n "$ISO"
-          sha256sum "$ISO" | tee SHA256SUMS
+          sudo sha256sum "$ISO" | tee SHA256SUMS
+          sudo chown "$USER:$USER" "$ISO"
           echo "path=$ISO" >> "$GITHUB_OUTPUT"
 
       - name: Upload ISO artifact
