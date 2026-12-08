@@ -22,6 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: debian:trixie
+      options: --privileged
     timeout-minutes: 360
     steps:
       - name: Install build dependencies inside Debian container
@@ -67,7 +68,6 @@ jobs:
           rm -f config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32
           install -m 0644 /usr/lib/ISOLINUX/isolinux.bin config/bootloaders/isolinux/isolinux.bin
           install -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 config/bootloaders/isolinux/vesamenu.c32
-          # Remove SVG assets individually; avoid shell-sensitive find expressions.
           find config/bootloaders/isolinux -type f -name '*.svg' -delete
           find config/bootloaders/isolinux -type f -name '*.svgz' -delete
           test -s config/bootloaders/isolinux/isolinux.bin
