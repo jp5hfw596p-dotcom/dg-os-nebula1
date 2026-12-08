@@ -41,7 +41,7 @@ jobs:
             --architectures amd64 \
             --archive-areas "main contrib non-free-firmware" \
             --binary-images iso-hybrid \
-            --bootloaders "grub-efi syslinux" \
+            --bootloader grub-efi \
             --debian-installer false \
             --apt-recommends true \
             --iso-application "DG OS NEBULA" \
