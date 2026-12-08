@@ -10,7 +10,6 @@ kate
 discover
 ark
 okular
-spectacle
 systemsettings
 
 # Networking and hardware support
@@ -41,7 +40,6 @@ git
 vim
 nano
 htop
-neofetch
 fonts-noto
 fonts-noto-color-emoji
 fonts-dejavu
