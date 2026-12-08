@@ -44,7 +44,4 @@ fonts-noto
 fonts-noto-color-emoji
 fonts-dejavu
 locales
-keyboard-configuration
-live-boot
-live-config
-live-config-systemd
+keyboard-configuration\n
