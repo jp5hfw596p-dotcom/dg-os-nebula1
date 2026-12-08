@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+# live-build's binary_syslinux stage expects its bootloader inputs in /root/isolinux
+# inside the build chroot. Install the packages in the chroot package list first,
+# then stage the files here, after the remaining chroot configuration has run.
+mkdir -p /root/isolinux
+install -m 0644 /usr/lib/ISOLINUX/isolinux.bin /root/isolinux/isolinux.bin
+install -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 /root/isolinux/vesamenu.c32
+
+test -s /root/isolinux/isolinux.bin
+test -s /root/isolinux/vesamenu.c32
