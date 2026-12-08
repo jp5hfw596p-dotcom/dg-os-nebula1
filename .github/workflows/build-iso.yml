@@ -48,7 +48,7 @@ jobs:
             --archive-areas "main contrib non-free-firmware" \
             --binary-images iso-hybrid \
             --debian-installer false \
-            --linux-packages none \
+            --linux-packages linux-image \
             --apt-recommends false \
             --iso-application "DG OS NEBULA" \
             --iso-publisher "DG OS Project" \
