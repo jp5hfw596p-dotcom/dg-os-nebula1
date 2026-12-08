@@ -1,0 +1,4 @@
+# Explicit Debian Live package list: use systemd backend only
+live-boot
+live-config
+live-config-systemd
