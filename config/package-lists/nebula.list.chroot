@@ -1,4 +1,7 @@
 linux-image-amd64
+# Bootloader assets needed by live-build's BIOS ISO stage
+isolinux
+syslinux-common
 # DG OS NEBULA desktop packages
 task-kde-desktop
 plasma-nm
