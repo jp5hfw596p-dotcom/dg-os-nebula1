@@ -36,6 +36,16 @@ gwenview
 kcalc
 partitionmanager
 calamares
+calamares-settings-debian
+udisks2
+parted
+dosfstools
+e2fsprogs
+btrfs-progs
+xfsprogs
+ntfs-3g
+grub-pc-bin
+grub-efi-amd64-bin
 sudo
 curl
 wget
