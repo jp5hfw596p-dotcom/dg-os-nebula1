@@ -1,4 +1,9 @@
-# Explicit Debian Live package list: use systemd backend only
+# Debian Live runtime: explicitly select the systemd backend
 live-boot
 live-config
 live-config-systemd
+
+# Prevent live-build's alternative backend from being pulled in
+live-config-sysvinit-
+sysvinit-core-
+initscripts-
