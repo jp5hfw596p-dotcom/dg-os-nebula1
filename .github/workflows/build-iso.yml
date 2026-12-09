@@ -47,10 +47,15 @@ jobs:
             --mirror-bootstrap https://deb.debian.org/debian \
             --mirror-chroot https://deb.debian.org/debian \
             --mirror-binary https://deb.debian.org/debian \
-            --security false \
+            --mirror-chroot-security https://security.debian.org/debian-security \
+            --mirror-binary-security https://security.debian.org/debian-security \
+            --security true \
+            --updates true \
             --architectures amd64 \
             --archive-areas "main contrib non-free-firmware" \
             --binary-images iso-hybrid \
+            --bootloaders "syslinux grub-efi" \
+            --uefi-secure-boot auto \
             --debian-installer false \
             --linux-packages linux-image \
             --firmware-chroot false \
@@ -97,6 +102,16 @@ jobs:
           fi
           cat build.log
 
+      - name: Verify BIOS and UEFI boot entries
+        run: |
+          set -eu
+          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO"
+          xorriso -indev "$ISO" -report_el_torito plain 2>&1 | tee ELTORITO.txt
+          grep -qi 'BIOS' ELTORITO.txt
+          grep -qi 'UEFI' ELTORITO.txt
+          echo "Both BIOS and UEFI El Torito boot entries are present."
+
       - name: Verify live kernel and initrd
         run: |
           set -eu
@@ -120,6 +135,7 @@ jobs:
           path: |
             ${{ steps.iso.outputs.path }}
             SHA256SUMS
+            ELTORITO.txt
             build.log
           if-no-files-found: error
           compression-level: 0
