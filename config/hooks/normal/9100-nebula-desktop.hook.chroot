@@ -22,7 +22,157 @@ NEBULA_THEME_DIR=/usr/share/sddm/themes/nebula
 test -s "$NEBULA_THEME_DIR/metadata.desktop"
 test -s "$NEBULA_THEME_DIR/Main.qml"
 test -s "$NEBULA_THEME_DIR/background.svg"
-grep -q '^Current=nebula$' /etc/sddm.conf.d/10-nebula-theme.conf
+grep -q '^Current=nebula
+# Keep original vendor themes as a local backup, but expose only NEBULA to SDDM.
+THEME_DIR=/usr/share/sddm/themes
+THEME_BACKUP=/usr/share/sddm/themes-original-backup
+mkdir -p "$THEME_BACKUP"
+for ENTRY in "$THEME_DIR"/*; do
+  [ -e "$ENTRY" ] || continue
+  [ "$ENTRY" = "$NEBULA_THEME_DIR" ] && continue
+  NAME="$(basename "$ENTRY")"
+  if [ ! -e "$THEME_BACKUP/$NAME" ]; then
+    mv "$ENTRY" "$THEME_BACKUP/$NAME"
+  fi
+done
+test -s "$THEME_DIR/nebula/metadata.desktop"
+THEME_COUNT=0
+for ENTRY in "$THEME_DIR"/*; do
+  [ -e "$ENTRY" ] || continue
+  THEME_COUNT=$((THEME_COUNT + 1))
+done
+test "$THEME_COUNT" -eq 1
+
+# Set the primary SDDM configuration explicitly.
+cat > /etc/sddm.conf <<'SDDM_EOF'
+[Theme]
+Current=nebula
+ThemeDir=/usr/share/sddm/themes
+SDDM_EOF
+grep -q '^Current=nebula$' /etc/sddm.conf
+grep -q '^ThemeDir=/usr/share/sddm/themes$' /etc/sddm.conf
+
+# Ensure SDDM is the display manager and the system boots graphically.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+GRAPHICAL_TARGET=""
+for UNIT in /lib/systemd/system/graphical.target /usr/lib/systemd/system/graphical.target; do
+  if [ -e "$UNIT" ]; then GRAPHICAL_TARGET="$UNIT"; break; fi
+done
+test -n "$GRAPHICAL_TARGET"
+
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
+
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+echo "DG OS NEBULA desktop, exclusive SDDM theme, and Calamares profile verified."
+ /etc/sddm.conf.d/10-nebula-theme.conf
+test -s /etc/sddm.conf.d/99-nebula-theme.conf
+grep -q '^Current=nebula
+# Keep original vendor themes as a local backup, but expose only NEBULA to SDDM.
+THEME_DIR=/usr/share/sddm/themes
+THEME_BACKUP=/usr/share/sddm/themes-original-backup
+mkdir -p "$THEME_BACKUP"
+for ENTRY in "$THEME_DIR"/*; do
+  [ -e "$ENTRY" ] || continue
+  [ "$ENTRY" = "$NEBULA_THEME_DIR" ] && continue
+  NAME="$(basename "$ENTRY")"
+  if [ ! -e "$THEME_BACKUP/$NAME" ]; then
+    mv "$ENTRY" "$THEME_BACKUP/$NAME"
+  fi
+done
+test -s "$THEME_DIR/nebula/metadata.desktop"
+THEME_COUNT=0
+for ENTRY in "$THEME_DIR"/*; do
+  [ -e "$ENTRY" ] || continue
+  THEME_COUNT=$((THEME_COUNT + 1))
+done
+test "$THEME_COUNT" -eq 1
+
+# Set the primary SDDM configuration explicitly.
+cat > /etc/sddm.conf <<'SDDM_EOF'
+[Theme]
+Current=nebula
+ThemeDir=/usr/share/sddm/themes
+SDDM_EOF
+grep -q '^Current=nebula$' /etc/sddm.conf
+grep -q '^ThemeDir=/usr/share/sddm/themes$' /etc/sddm.conf
+
+# Ensure SDDM is the display manager and the system boots graphically.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+GRAPHICAL_TARGET=""
+for UNIT in /lib/systemd/system/graphical.target /usr/lib/systemd/system/graphical.target; do
+  if [ -e "$UNIT" ]; then GRAPHICAL_TARGET="$UNIT"; break; fi
+done
+test -n "$GRAPHICAL_TARGET"
+
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
+
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+echo "DG OS NEBULA desktop, exclusive SDDM theme, and Calamares profile verified."
+ /etc/sddm.conf.d/99-nebula-theme.conf
+grep -q '^ThemeDir=/usr/share/sddm/themes
+# Keep original vendor themes as a local backup, but expose only NEBULA to SDDM.
+THEME_DIR=/usr/share/sddm/themes
+THEME_BACKUP=/usr/share/sddm/themes-original-backup
+mkdir -p "$THEME_BACKUP"
+for ENTRY in "$THEME_DIR"/*; do
+  [ -e "$ENTRY" ] || continue
+  [ "$ENTRY" = "$NEBULA_THEME_DIR" ] && continue
+  NAME="$(basename "$ENTRY")"
+  if [ ! -e "$THEME_BACKUP/$NAME" ]; then
+    mv "$ENTRY" "$THEME_BACKUP/$NAME"
+  fi
+done
+test -s "$THEME_DIR/nebula/metadata.desktop"
+THEME_COUNT=0
+for ENTRY in "$THEME_DIR"/*; do
+  [ -e "$ENTRY" ] || continue
+  THEME_COUNT=$((THEME_COUNT + 1))
+done
+test "$THEME_COUNT" -eq 1
+
+# Set the primary SDDM configuration explicitly.
+cat > /etc/sddm.conf <<'SDDM_EOF'
+[Theme]
+Current=nebula
+ThemeDir=/usr/share/sddm/themes
+SDDM_EOF
+grep -q '^Current=nebula$' /etc/sddm.conf
+grep -q '^ThemeDir=/usr/share/sddm/themes$' /etc/sddm.conf
+
+# Ensure SDDM is the display manager and the system boots graphically.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+GRAPHICAL_TARGET=""
+for UNIT in /lib/systemd/system/graphical.target /usr/lib/systemd/system/graphical.target; do
+  if [ -e "$UNIT" ]; then GRAPHICAL_TARGET="$UNIT"; break; fi
+done
+test -n "$GRAPHICAL_TARGET"
+
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
+
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+echo "DG OS NEBULA desktop, exclusive SDDM theme, and Calamares profile verified."
+ /etc/sddm.conf.d/99-nebula-theme.conf
 
 # Keep original vendor themes as a local backup, but expose only NEBULA to SDDM.
 THEME_DIR=/usr/share/sddm/themes
