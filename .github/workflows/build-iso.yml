@@ -33,7 +33,7 @@ jobs:
             syslinux-common syslinux-utils isolinux \
             grub-pc-bin grub-efi-amd64-bin grub-efi-ia32-bin \
             mtools dosfstools rsync ca-certificates \
-            firmware-linux-free
+            firmware-linux-free qemu-system-x86 ovmf
 
       - name: Check out source
         uses: actions/checkout@v4
@@ -63,7 +63,7 @@ jobs:
             --iso-application "DG OS NEBULA" \
             --iso-publisher "DG OS Project" \
             --iso-volume "DGOS_NEBULA" \
-            --bootappend-live "boot=live components username=nebula hostname=dg-os-nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us"
+            --bootappend-live "boot=live components username=nebula hostname=dg-os-nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us console=ttyS0,115200n8 systemd.show_status=1"
 
       - name: Prepare BIOS boot files without legacy SVG conversion
         run: |
@@ -119,6 +119,41 @@ jobs:
           test -s binary/live/initrd.img
           echo "Live kernel and initrd are present."
           ls -lh binary/live/vmlinuz binary/live/initrd.img
+
+      - name: Boot-test ISO in QEMU (BIOS and UEFI)
+        run: |
+          set -eu
+          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO"
+          mkdir -p vm-test
+          boot_test() {
+            MODE="$1"
+            shift
+            LOG="vm-test/${MODE}.log"
+            STATUS=0
+            timeout --signal=TERM 240s qemu-system-x86_64 \
+              -accel tcg,thread=multi -machine q35 -m 4096 -smp 2 \
+              -cdrom "$ISO" -boot d -display none -serial "file:$LOG" \
+              -monitor none -nic none -no-reboot "$@" || STATUS=$?
+            echo "$MODE QEMU exit status: $STATUS"
+            if grep -Eiq 'Reached target graphical.target|Started sddm.service|Started Simple Desktop Display Manager' "$LOG"; then
+              echo "$MODE boot reached the graphical login manager."
+            else
+              echo "$MODE boot did not confirm SDDM startup."
+              tail -n 160 "$LOG" || true
+              return 1
+            fi
+          }
+          boot_test BIOS
+          OVMF_CODE="$(find /usr/share/OVMF -maxdepth 1 -type f -iname '*CODE*.fd' -print -quit)"
+          OVMF_VARS_TEMPLATE="$(find /usr/share/OVMF -maxdepth 1 -type f -iname '*VARS*.fd' -print -quit)"
+          test -s "$OVMF_CODE"
+          test -s "$OVMF_VARS_TEMPLATE"
+          cp "$OVMF_VARS_TEMPLATE" vm-test/OVMF_VARS.fd
+          boot_test UEFI \
+            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
+            -drive "if=pflash,format=raw,file=$PWD/vm-test/OVMF_VARS.fd"
+          echo "BIOS and UEFI QEMU boot tests reached the graphical login manager."
 
       - name: Calculate checksum
         id: iso
