@@ -22,7 +22,63 @@ test -s /usr/share/sddm/themes/nebula/metadata.desktop
 test -s /usr/share/sddm/themes/nebula/Main.qml
 test -s /usr/share/sddm/themes/nebula/background.svg
 test -s /etc/sddm.conf.d/10-nebula-theme.conf
-grep -q '^Current=nebula$' /etc/sddm.conf.d/10-nebula-theme.conf
+grep -q '^Current=nebula
+
+# Make the graphical login manager and graphical target the system defaults.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn /lib/systemd/system/graphical.target /etc/systemd/system/default.target
+
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+echo "DG OS NEBULA desktop, custom SDDM theme and Calamares profile verified; graphical.target configured."
+ /etc/sddm.conf.d/10-nebula-theme.conf
+
+# Set the theme in the primary SDDM configuration as well. This avoids
+# distro/vendor defaults overriding a drop-in during live-session startup.
+cat > /etc/sddm.conf <<'SDDM_EOF'
+[Theme]
+Current=nebula
+ThemeDir=/usr/share/sddm/themes
+SDDM_EOF
+test -s /etc/sddm.conf
+grep -q '^Current=nebula
+
+# Make the graphical login manager and graphical target the system defaults.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn /lib/systemd/system/graphical.target /etc/systemd/system/default.target
+
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+echo "DG OS NEBULA desktop, custom SDDM theme and Calamares profile verified; graphical.target configured."
+ /etc/sddm.conf
+grep -q '^ThemeDir=/usr/share/sddm/themes
+
+# Make the graphical login manager and graphical target the system defaults.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn /lib/systemd/system/graphical.target /etc/systemd/system/default.target
+
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+echo "DG OS NEBULA desktop, custom SDDM theme and Calamares profile verified; graphical.target configured."
+ /etc/sddm.conf
 
 # Make the graphical login manager and graphical target the system defaults.
 SDDM_UNIT=""
