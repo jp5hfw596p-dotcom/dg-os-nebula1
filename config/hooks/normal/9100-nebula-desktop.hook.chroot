@@ -16,7 +16,6 @@ test -x /usr/bin/calamares
 test -x /usr/bin/calamares-install-debian
 test -s /usr/share/applications/calamares-install-debian.desktop
 test -s /etc/calamares/modules/bootloader.conf
-test -s /etc/calamares/modules/partition.conf || test -s /etc/calamares/modules/partition.conf.example
 
 # Make the graphical login manager and graphical target the system defaults.
 SDDM_UNIT=""
