@@ -14,7 +14,11 @@ ps -efww | grep -E '[s]ddm|[X]org|[p]lasma|[k]start|[d]bus'
 echo "--- user sessions ---"
 loginctl list-sessions --no-legend 2>&1
 echo "--- Plasma process check ---"
-pgrep -a -u nebula -f 'plasmashell|startplasma|kwin_wayland|kwin_x11' 2>&1
+if pgrep -a -u nebula -f 'plasmashell|startplasma|kwin_wayland|kwin_x11' 2>&1; then
+  echo "NEBULA_PLASMA_SESSION_OK"
+else
+  echo "NEBULA_PLASMA_SESSION_NOT_READY"
+fi
 echo "--- SDDM journal ---"
 journalctl -b -u sddm.service --no-pager -o short-monotonic 2>&1
 echo "--- live user service journal ---"
