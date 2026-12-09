@@ -81,6 +81,13 @@ jobs:
             exit 1
           fi
 
+      - name: Prepare and validate NEBULA desktop hook
+        run: |
+          set -eu
+          chmod 0755 config/hooks/normal/*.hook.chroot
+          test -x config/hooks/normal/9100-nebula-desktop.hook.chroot
+          echo "NEBULA desktop verification hook is executable."
+
       - name: Build ISO
         run: |
           set -eu
