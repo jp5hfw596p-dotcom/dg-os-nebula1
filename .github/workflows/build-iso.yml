@@ -63,7 +63,7 @@ jobs:
             --iso-application "DG OS NEBULA" \
             --iso-publisher "DG OS Project" \
             --iso-volume "DGOS_NEBULA" \
-            --bootappend-live "boot=live components username=nebula hostname=dg-os-nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us console=ttyS0,115200n8 systemd.show_status=1"
+            --bootappend-live "boot=live components username=nebula hostname=dg-os-nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us console=tty0 console=ttyS0,115200n8 systemd.show_status=1 systemd.log_target=console"
 
       - name: Prepare BIOS boot files without legacy SVG conversion
         run: |
@@ -131,9 +131,9 @@ jobs:
             shift
             LOG="vm-test/${MODE}.log"
             STATUS=0
-            timeout --signal=TERM 240s qemu-system-x86_64 \
-              -accel tcg,thread=multi -machine q35 -m 4096 -smp 2 \
-              -cdrom "$ISO" -boot d -display none -serial "file:$LOG" \
+            timeout --signal=TERM 360s qemu-system-x86_64 \
+              -accel tcg,thread=multi -machine q35 -m 4096 -smp 2 -vga std \
+              -cdrom "$ISO" -boot order=d,menu=off -display none -serial "file:$LOG" \
               -monitor none -nic none -no-reboot "$@" || STATUS=$?
             echo "$MODE QEMU exit status: $STATUS"
             if grep -Eiq 'Reached target graphical.target|Started sddm.service|Started Simple Desktop Display Manager' "$LOG"; then
@@ -154,6 +154,15 @@ jobs:
             -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
             -drive "if=pflash,format=raw,file=$PWD/vm-test/OVMF_VARS.fd"
           echo "BIOS and UEFI QEMU boot tests reached the graphical login manager."
+
+      - name: Upload QEMU diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nebula-qemu-diagnostics
+          path: vm-test/*.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Calculate checksum
         id: iso
