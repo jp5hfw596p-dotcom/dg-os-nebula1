@@ -18,30 +18,25 @@ test -s /usr/share/applications/calamares-install-debian.desktop
 test -s /etc/calamares/modules/bootloader.conf
 
 # Verify the custom NEBULA SDDM theme.
-NEBULA_THEME_DIR=/usr/share/sddm/themes/nebula
+THEME_DIR=/usr/share/sddm/themes
+NEBULA_THEME_DIR="$THEME_DIR/nebula"
 test -s "$NEBULA_THEME_DIR/metadata.desktop"
 test -s "$NEBULA_THEME_DIR/Main.qml"
 test -s "$NEBULA_THEME_DIR/background.svg"
 
-# Keep vendor themes as a backup and leave NEBULA as the active theme.
-THEME_DIR=/usr/share/sddm/themes
-THEME_BACKUP=/usr/share/sddm/themes-original-backup
-mkdir -p "$THEME_BACKUP"
-for ENTRY in "$THEME_DIR"/*; do
-  [ -e "$ENTRY" ] || continue
-  [ "$ENTRY" = "$NEBULA_THEME_DIR" ] && continue
-  NAME="$(basename "$ENTRY")"
-  if [ ! -e "$THEME_BACKUP/$NAME" ]; then
-    mv "$ENTRY" "$THEME_BACKUP/$NAME"
-  fi
-done
-test -s "$NEBULA_THEME_DIR/metadata.desktop"
+# Remove every preinstalled SDDM theme; retain only DG OS NEBULA.
+find "$THEME_DIR" -mindepth 1 -maxdepth 1 ! -name nebula -exec rm -rf -- {} +
+test -d "$NEBULA_THEME_DIR"
 THEME_COUNT=0
 for ENTRY in "$THEME_DIR"/*; do
   [ -e "$ENTRY" ] || continue
   THEME_COUNT=$((THEME_COUNT + 1))
 done
 test "$THEME_COUNT" -eq 1
+test -s "$NEBULA_THEME_DIR/metadata.desktop"
+
+# Remove any previous vendor-theme backup so no preset themes remain on the image.
+rm -rf /usr/share/sddm/themes-original-backup
 
 # Write one authoritative SDDM configuration.
 cat > /etc/sddm.conf <<'SDDM_EOF'
@@ -71,4 +66,4 @@ ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
 test -L /etc/systemd/system/display-manager.service
 test -L /etc/systemd/system/default.target
 
-echo "DG OS NEBULA desktop, exclusive SDDM theme, and Calamares profile verified."
+echo "DG OS NEBULA verified: only the custom SDDM theme remains installed."
