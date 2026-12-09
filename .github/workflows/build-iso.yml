@@ -191,11 +191,13 @@ jobs:
             ls -lh "$SCREEN" 2>/dev/null || true
             echo "--- $MODE serial tail ---"
             tail -n 100 "$LOG" || true
-            if sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' "$LOG" > "vm-test/${MODE}-serial-clean.log" && grep -Eiq 'Reached target graphical.target|Started sddm.service|Started Simple Desktop Display Manager' "vm-test/${MODE}-serial-clean.log"; then
-              echo "$MODE boot reached the graphical login manager."
-              return 0
+            if sed -E 's/\\x1B\\[[0-9;]*[[:alpha:]]//g' "$LOG" > "vm-test/${MODE}-serial-clean.log"; then
+              if grep -q 'NEBULA live user is ready: nebula' "vm-test/${MODE}-serial-clean.log" && grep -q 'NEBULA_PLASMA_SESSION_OK' "vm-test/${MODE}-serial-clean.log"; then
+                echo "$MODE boot reached the NEBULA Plasma desktop session."
+                return 0
+              fi
             fi
-            echo "$MODE boot did not confirm SDDM startup; screenshot and firmware logs retained for diagnosis."
+            echo "$MODE boot did not confirm the NEBULA Plasma desktop session; screenshot and firmware logs retained for diagnosis."
             return 1
           }
           BIOS_STATUS=0
