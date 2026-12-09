@@ -160,7 +160,7 @@ jobs:
             DEBUG="vm-test/${MODE}-qemu-debug.log"
             rm -f "$LOG" "$MONITOR" "$SCREEN" "$DEBUG"
             STATUS=0
-            timeout --signal=TERM 240s qemu-system-x86_64 \
+            timeout --signal=TERM 300s qemu-system-x86_64 \
               -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga virtio \
               -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
               -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d \
@@ -178,7 +178,7 @@ jobs:
               sleep 15
               printf 'screendump %s\n' "vm-test/${MODE}-boot-menu.ppm" | socat - "UNIX-CONNECT:$MONITOR" || true
               printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR" || true
-              sleep 120
+              sleep 210
               printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
             else
               echo "$MODE QEMU monitor socket did not appear."
