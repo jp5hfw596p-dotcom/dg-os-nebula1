@@ -14,7 +14,11 @@ ps -efww | grep -E '[s]ddm|[X]org|[p]lasma|[k]start|[d]bus'
 echo "--- user sessions ---"
 loginctl list-sessions --no-legend 2>&1
 echo "--- Plasma process check ---"
-if pgrep -a -u nebula -f 'plasmashell|startplasma|kwin_wayland|kwin_x11' 2>&1; then
+PLASMA_SHELL="$(pgrep -a -u nebula -x plasmashell 2>&1)"
+KWINDOW="$(pgrep -a -u nebula -f 'kwin_wayland|kwin_x11' 2>&1)"
+echo "$PLASMA_SHELL"
+echo "$KWINDOW"
+if [ -n "$PLASMA_SHELL" ] && [ -n "$KWINDOW" ]; then
   echo "NEBULA_PLASMA_SESSION_OK"
 else
   echo "NEBULA_PLASMA_SESSION_NOT_READY"
