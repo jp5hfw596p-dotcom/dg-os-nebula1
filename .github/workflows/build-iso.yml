@@ -160,7 +160,11 @@ jobs:
               sleep 1
             done
             if [ -S "$MONITOR" ]; then
-              sleep 45
+              # Capture the menu, press Enter to launch the default Live system entry.
+              sleep 15
+              printf 'screendump %s\\n' "vm-test/${MODE}-boot-menu.ppm" | socat - "UNIX-CONNECT:$MONITOR" || true
+              printf 'sendkey ret\\n' | socat - "UNIX-CONNECT:$MONITOR" || true
+              sleep 120
               printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
             else
               echo "$MODE QEMU monitor socket did not appear."
