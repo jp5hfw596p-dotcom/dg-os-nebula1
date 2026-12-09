@@ -2,6 +2,12 @@
 isolinux
 syslinux-common
 # DG OS NEBULA desktop packages
+xserver-xorg
+xserver-xorg-video-all
+plasma-desktop
+plasma-workspace
+plasma-nm
+sddm
 task-kde-desktop
 plasma-nm
 bluedevil
