@@ -8,6 +8,10 @@ plasma-desktop
 plasma-workspace
 plasma-nm
 sddm
+# Explicit Qt 6 QML runtime modules required by the custom SDDM theme (apt-recommends is disabled)
+qml6-module-qtquick
+qml6-module-qtquick-controls
+qml6-module-qtquick-layouts
 task-kde-desktop
 bluedevil
 dolphin
