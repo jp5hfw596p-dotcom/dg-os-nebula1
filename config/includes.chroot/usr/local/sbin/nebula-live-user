@@ -20,6 +20,9 @@ if ! id "$USER_NAME" >/dev/null 2>&1; then
 fi
 
 install -d -o "$USER_NAME" -g "$USER_NAME" -m 0750 "/home/$USER_NAME"
+# Files copied from /etc/skel as root must become writable by the live user.
+chown -R "$USER_NAME:$USER_NAME" "/home/$USER_NAME"
+chmod 0750 "/home/$USER_NAME"
 for GROUP in sudo audio video plugdev netdev users render input; do
   if getent group "$GROUP" >/dev/null 2>&1; then
     usermod -aG "$GROUP" "$USER_NAME"
