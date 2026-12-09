@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+# Fail the image build rather than silently shipping a console-only system.
+for PACKAGE in xserver-xorg plasma-desktop plasma-workspace sddm dolphin konsole network-manager; do
+  STATUS="$(dpkg-query -W -f='${db:Status-Status}' "$PACKAGE" 2>/dev/null || true)"
+  if [ "$STATUS" != "installed" ]; then
+    echo "Required NEBULA desktop package is not installed: $PACKAGE (status: ${STATUS:-missing})"
+    exit 1
+  fi
+done
+
+# Make the graphical login manager and graphical target the system defaults.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn /lib/systemd/system/graphical.target /etc/systemd/system/default.target
+
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+echo "DG OS NEBULA desktop stack verified; SDDM and graphical.target configured."
