@@ -1,0 +1,13 @@
+[Unit]
+Description=Prepare DG OS NEBULA live user
+After=live-config.service
+Before=sddm.service
+Wants=live-config.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nebula-live-user
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sddm.service
