@@ -17,6 +17,17 @@ test -x /usr/bin/calamares-install-debian
 test -s /usr/share/applications/calamares-install-debian.desktop
 test -s /etc/calamares/modules/bootloader.conf
 
+# Debian Trixie ships the Qt 6 greeter as sddm-greeter-qt6, while
+# SDDM's configured default greeter command expects /usr/bin/sddm-greeter.
+# Provide the compatibility path so SDDM does not silently use its fallback theme.
+if [ -x /usr/bin/sddm-greeter-qt6 ]; then
+  ln -sfn sddm-greeter-qt6 /usr/bin/sddm-greeter
+fi
+if [ ! -x /usr/bin/sddm-greeter ] && [ -x /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter ]; then
+  ln -sfn /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter /usr/bin/sddm-greeter
+fi
+test -x /usr/bin/sddm-greeter
+
 # Verify the custom NEBULA SDDM theme.
 THEME_DIR=/usr/share/sddm/themes
 NEBULA_THEME_DIR="$THEME_DIR/nebula"
