@@ -17,9 +17,7 @@ test -x /usr/bin/calamares-install-debian
 test -s /usr/share/applications/calamares-install-debian.desktop
 test -s /etc/calamares/modules/bootloader.conf
 
-# Debian Trixie ships the Qt 6 greeter as sddm-greeter-qt6, while
-# SDDM's configured default greeter command expects /usr/bin/sddm-greeter.
-# Provide the compatibility path so SDDM does not silently use its fallback theme.
+# Debian Trixie provides the Qt 6 SDDM greeter under this executable name.
 if [ -x /usr/bin/sddm-greeter-qt6 ]; then
   ln -sfn sddm-greeter-qt6 /usr/bin/sddm-greeter
 fi
@@ -35,7 +33,7 @@ test -s "$NEBULA_THEME_DIR/metadata.desktop"
 test -s "$NEBULA_THEME_DIR/Main.qml"
 test -s "$NEBULA_THEME_DIR/background.svg"
 
-# Remove every preinstalled SDDM theme; retain only DG OS NEBULA.
+# Keep only the NEBULA theme in the installed image.
 find "$THEME_DIR" -mindepth 1 -maxdepth 1 ! -name nebula -exec rm -rf -- {} +
 test -d "$NEBULA_THEME_DIR"
 THEME_COUNT=0
@@ -44,12 +42,9 @@ for ENTRY in "$THEME_DIR"/*; do
   THEME_COUNT=$((THEME_COUNT + 1))
 done
 test "$THEME_COUNT" -eq 1
-test -s "$NEBULA_THEME_DIR/metadata.desktop"
-
-# Remove any previous vendor-theme backup so no preset themes remain on the image.
 rm -rf /usr/share/sddm/themes-original-backup
 
-# Write one authoritative SDDM configuration.
+# Set the custom theme as the authoritative SDDM configuration.
 cat > /etc/sddm.conf <<'SDDM_EOF'
 [Theme]
 Current=nebula
@@ -58,92 +53,14 @@ SDDM_EOF
 grep -q '^Current=nebula$' /etc/sddm.conf
 grep -q '^ThemeDir=/usr/share/sddm/themes$' /etc/sddm.conf
 
-# Use the packaged Plasma X11 session as the stable compatibility baseline.
-# The Wayland session was starting KWin but stalling in plasma-kcminit on
-# the virtual display; X11 is supported by the installed Xorg + Plasma stack.
+# Use the packaged Plasma X11 session as the compatibility baseline.
 test -s /usr/share/xsessions/plasmax11.desktop
 test -x /usr/bin/startplasma-x11
 test -x /usr/bin/Xorg
-grep -q '^User=nebulaSDDM_UNIT=""
-for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
-  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
-done
-test -n "$SDDM_UNIT"
-
-GRAPHICAL_TARGET=""
-for UNIT in /lib/systemd/system/graphical.target /usr/lib/systemd/system/graphical.target; do
-  if [ -e "$UNIT" ]; then GRAPHICAL_TARGET="$UNIT"; break; fi
-done
-test -n "$GRAPHICAL_TARGET"
-
-mkdir -p /etc/systemd/system
-ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
-ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
-test -L /etc/systemd/system/display-manager.service
-test -L /etc/systemd/system/default.target
-
-# Prepare the live user after live-config and before SDDM starts.
-LIVE_USER_SCRIPT=/usr/local/sbin/nebula-live-user
-LIVE_USER_UNIT=/etc/systemd/system/nebula-live-user.service
-test -s "$LIVE_USER_SCRIPT"
-test -s "$LIVE_USER_UNIT"
-chmod 0755 "$LIVE_USER_SCRIPT"
-mkdir -p /etc/systemd/system/sddm.service.wants
-ln -sfn ../nebula-live-user.service /etc/systemd/system/sddm.service.wants/nebula-live-user.service
-test -L /etc/systemd/system/sddm.service.wants/nebula-live-user.service
-
-# TEMPORARY: collect login and Plasma diagnostics during QEMU testing.
-DIAG_SCRIPT=/usr/local/sbin/nebula-sddm-diagnostics
-DIAG_UNIT=/etc/systemd/system/nebula-sddm-diagnostics.service
-test -s "$DIAG_SCRIPT"
-test -s "$DIAG_UNIT"
-chmod 0755 "$DIAG_SCRIPT"
-mkdir -p /etc/systemd/system/graphical.target.wants
-ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
-test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
-
-echo "DG OS NEBULA verified: only the custom SDDM theme remains installed."
- /etc/sddm.conf.d/99-nebula-theme.conf
-grep -q '^Session=plasmax11.desktopSDDM_UNIT=""
-for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
-  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
-done
-test -n "$SDDM_UNIT"
-
-GRAPHICAL_TARGET=""
-for UNIT in /lib/systemd/system/graphical.target /usr/lib/systemd/system/graphical.target; do
-  if [ -e "$UNIT" ]; then GRAPHICAL_TARGET="$UNIT"; break; fi
-done
-test -n "$GRAPHICAL_TARGET"
-
-mkdir -p /etc/systemd/system
-ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
-ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
-test -L /etc/systemd/system/display-manager.service
-test -L /etc/systemd/system/default.target
-
-# Prepare the live user after live-config and before SDDM starts.
-LIVE_USER_SCRIPT=/usr/local/sbin/nebula-live-user
-LIVE_USER_UNIT=/etc/systemd/system/nebula-live-user.service
-test -s "$LIVE_USER_SCRIPT"
-test -s "$LIVE_USER_UNIT"
-chmod 0755 "$LIVE_USER_SCRIPT"
-mkdir -p /etc/systemd/system/sddm.service.wants
-ln -sfn ../nebula-live-user.service /etc/systemd/system/sddm.service.wants/nebula-live-user.service
-test -L /etc/systemd/system/sddm.service.wants/nebula-live-user.service
-
-# TEMPORARY: collect login and Plasma diagnostics during QEMU testing.
-DIAG_SCRIPT=/usr/local/sbin/nebula-sddm-diagnostics
-DIAG_UNIT=/etc/systemd/system/nebula-sddm-diagnostics.service
-test -s "$DIAG_SCRIPT"
-test -s "$DIAG_UNIT"
-chmod 0755 "$DIAG_SCRIPT"
-mkdir -p /etc/systemd/system/graphical.target.wants
-ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
-test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
-
-echo "DG OS NEBULA verified: only the custom SDDM theme remains installed."
- /etc/sddm.conf.d/99-nebula-theme.conf
+AUTOLOGIN_CONF=/etc/sddm.conf.d/99-nebula-theme.conf
+test -s "$AUTOLOGIN_CONF"
+grep -q '^User=nebula$' "$AUTOLOGIN_CONF"
+grep -q '^Session=plasmax11.desktop$' "$AUTOLOGIN_CONF"
 
 # Ensure SDDM is the display manager and the system boots graphically.
 SDDM_UNIT=""
@@ -164,7 +81,7 @@ ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
 test -L /etc/systemd/system/display-manager.service
 test -L /etc/systemd/system/default.target
 
-# Prepare the live user after live-config and before SDDM starts.
+# Create the live user after live-config and before SDDM starts.
 LIVE_USER_SCRIPT=/usr/local/sbin/nebula-live-user
 LIVE_USER_UNIT=/etc/systemd/system/nebula-live-user.service
 test -s "$LIVE_USER_SCRIPT"
@@ -174,7 +91,7 @@ mkdir -p /etc/systemd/system/sddm.service.wants
 ln -sfn ../nebula-live-user.service /etc/systemd/system/sddm.service.wants/nebula-live-user.service
 test -L /etc/systemd/system/sddm.service.wants/nebula-live-user.service
 
-# TEMPORARY: collect login and Plasma diagnostics during QEMU testing.
+# Temporary runtime diagnostics for the QEMU boot test.
 DIAG_SCRIPT=/usr/local/sbin/nebula-sddm-diagnostics
 DIAG_UNIT=/etc/systemd/system/nebula-sddm-diagnostics.service
 test -s "$DIAG_SCRIPT"
@@ -184,4 +101,4 @@ mkdir -p /etc/systemd/system/graphical.target.wants
 ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
 test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
 
-echo "DG OS NEBULA verified: only the custom SDDM theme remains installed."
+echo "DG OS NEBULA verified: custom SDDM theme and Plasma X11 autologin configured."
