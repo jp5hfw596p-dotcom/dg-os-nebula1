@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+
+USER_NAME=nebula
+if ! id "$USER_NAME" >/dev/null 2>&1; then
+  GROUPS=""
+  for GROUP in sudo audio video plugdev netdev users render input; do
+    if getent group "$GROUP" >/dev/null 2>&1; then
+      GROUPS="${GROUPS:+$GROUPS,}$GROUP"
+    fi
+  done
+  if [ -n "$GROUPS" ]; then
+    useradd --create-home --shell /bin/bash --groups "$GROUPS" "$USER_NAME"
+  else
+    useradd --create-home --shell /bin/bash "$USER_NAME"
+  fi
+  if [ -d /etc/skel ]; then
+    cp -an /etc/skel/. "/home/$USER_NAME/"
+  fi
+fi
+
+install -d -o "$USER_NAME" -g "$USER_NAME" -m 0750 "/home/$USER_NAME"
+for GROUP in sudo audio video plugdev netdev users render input; do
+  if getent group "$GROUP" >/dev/null 2>&1; then
+    usermod -aG "$GROUP" "$USER_NAME"
+  fi
+done
+
+# The live session is a disposable prototype environment; SDDM performs
+# automatic login. Permit administrative commands in this live session.
+printf '%s ALL=(ALL:ALL) NOPASSWD:ALL\n' "$USER_NAME" > /etc/sudoers.d/nebula-live
+chmod 0440 /etc/sudoers.d/nebula-live
+visudo -cf /etc/sudoers.d/nebula-live >/dev/null
+
+echo "NEBULA live user is ready: $USER_NAME"
