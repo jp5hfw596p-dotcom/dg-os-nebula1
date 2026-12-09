@@ -1,0 +1,13 @@
+[SddmGreeterTheme]
+Name=DG OS NEBULA
+Description=DG OS NEBULA cosmic login theme
+Author=DG OS Project
+Copyright=DG OS Project
+License=GPL-3.0-or-later
+Type=sddm-theme
+Version=2.0
+Website=
+Screenshot=
+MainScript=Main.qml
+ConfigFile=theme.conf
+TranslationsDirectory=translations
