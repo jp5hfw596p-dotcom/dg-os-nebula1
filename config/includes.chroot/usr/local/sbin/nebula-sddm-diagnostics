@@ -4,12 +4,21 @@ sleep 20
 echo "===== NEBULA SDDM DIAGNOSTICS BEGIN ====="
 echo "--- effective config ---"
 cat /etc/sddm.conf
+echo "--- live user ---"
+getent passwd nebula
+id nebula
 echo "--- theme files ---"
-find /usr/share/sddm/themes -maxdepth 2 -type f -printf '%M %u:%g %p\n' 2>&1
+find /usr/share/sddm/themes -maxdepth 2 -type f -printf '%M %u:%g %p\\n' 2>&1
 echo "--- processes ---"
-ps -efww | grep -E '[s]ddm|[X]org'
+ps -efww | grep -E '[s]ddm|[X]org|[p]lasma|[k]start|[d]bus'
+echo "--- user sessions ---"
+loginctl list-sessions --no-legend 2>&1
+echo "--- Plasma process check ---"
+pgrep -a -u nebula -f 'plasmashell|startplasma|kwin_wayland|kwin_x11' 2>&1
 echo "--- SDDM journal ---"
 journalctl -b -u sddm.service --no-pager -o short-monotonic 2>&1
+echo "--- live user service journal ---"
+journalctl -b -u nebula-live-user.service --no-pager -o short-monotonic 2>&1
 echo "--- relevant boot journal ---"
-journalctl -b --no-pager -o cat 2>&1 | grep -Ei 'sddm|greeter|qml|qtquick|theme|nebula' | tail -n 250
+journalctl -b --no-pager -o cat 2>&1 | grep -Ei 'sddm|greeter|qml|qtquick|theme|nebula|plasma|kwin' | tail -n 350
 echo "===== NEBULA SDDM DIAGNOSTICS END ====="
