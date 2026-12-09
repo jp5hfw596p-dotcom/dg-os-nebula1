@@ -1,6 +1,6 @@
 #!/bin/sh
 set +e
-sleep 20
+sleep 100
 echo "===== NEBULA SDDM DIAGNOSTICS BEGIN ====="
 echo "--- effective config ---"
 cat /etc/sddm.conf
@@ -23,6 +23,12 @@ if [ -n "$PLASMA_SHELL" ] && [ -n "$KWINDOW" ]; then
 else
   echo "NEBULA_PLASMA_SESSION_NOT_READY"
 fi
+echo "--- user systemd unit state ---"
+runuser -u nebula -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus systemctl --user --no-pager --full status plasma-workspace.target plasma-plasmashell.service plasma-ksmserver.service plasma-polkit-agent.service 2>&1
+echo "--- user journal ---"
+runuser -u nebula -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus journalctl --user -b --no-pager -o short-monotonic 2>&1 | tail -n 250
+echo "--- session environment ---"
+tr '\\0' '\\n' < /proc/$(pgrep -u nebula -f '/usr/bin/startplasma-wayland' | head -n 1)/environ 2>/dev/null | grep -E '^(HOME|USER|SHELL|XDG|WAYLAND|DBUS|DISPLAY|QT|KDE)' || true
 echo "--- SDDM journal ---"
 journalctl -b -u sddm.service --no-pager -o short-monotonic 2>&1
 echo "--- live user service journal ---"
