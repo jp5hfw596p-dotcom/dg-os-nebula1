@@ -33,7 +33,7 @@ jobs:
             syslinux-common syslinux-utils isolinux \
             grub-pc-bin grub-efi-amd64-bin grub-efi-ia32-bin \
             mtools dosfstools rsync ca-certificates \
-            firmware-linux-free qemu-system-x86 ovmf
+            firmware-linux-free qemu-system-x86 ovmf socat
 
       - name: Check out source
         uses: actions/checkout@v4
@@ -141,23 +141,44 @@ jobs:
             MODE="$1"
             shift
             LOG="vm-test/${MODE}.log"
+            MONITOR="vm-test/${MODE}.monitor"
+            SCREEN="vm-test/${MODE}-screen.ppm"
+            DEBUG="vm-test/${MODE}-qemu-debug.log"
+            rm -f "$LOG" "$MONITOR" "$SCREEN" "$DEBUG"
             STATUS=0
             timeout --signal=TERM 240s qemu-system-x86_64 \
               -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga std \
               -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
               -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0 -boot order=d,once=d \
-              -display none -serial "file:$LOG" -monitor none -nic none \
-              -no-reboot -d guest_errors,cpu_reset,int -D "vm-test/${MODE}-qemu-debug.log" "$@" || STATUS=$?
+              -display vnc=127.0.0.1:1 -serial "file:$LOG" \
+              -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
+              -no-reboot -d guest_errors,cpu_reset,int -D "$DEBUG" "$@" &
+            QEMU_PID=$!
+            # Capture the actual virtual display even when the guest has not configured serial output.
+            for attempt in $(seq 1 30); do
+              if [ -S "$MONITOR" ]; then break; fi
+              sleep 1
+            done
+            if [ -S "$MONITOR" ]; then
+              sleep 45
+              printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
+            else
+              echo "$MODE QEMU monitor socket did not appear."
+            fi
+            wait "$QEMU_PID" || STATUS=$?
             echo "$MODE QEMU exit status: $STATUS"
             echo "--- $MODE serial log size ---"
             wc -c "$LOG" || true
+            echo "--- $MODE screenshot ---"
+            ls -lh "$SCREEN" 2>/dev/null || true
+            echo "--- $MODE serial tail ---"
+            tail -n 100 "$LOG" || true
             if grep -Eiq 'Reached target graphical.target|Started sddm.service|Started Simple Desktop Display Manager' "$LOG"; then
               echo "$MODE boot reached the graphical login manager."
-            else
-              echo "$MODE boot did not confirm SDDM startup."
-              tail -n 160 "$LOG" || true
-              return 1
+              return 0
             fi
+            echo "$MODE boot did not confirm SDDM startup; screenshot and firmware logs retained for diagnosis."
+            return 1
           }
           BIOS_STATUS=0
           boot_test BIOS || BIOS_STATUS=$?
@@ -173,7 +194,7 @@ jobs:
           echo "BIOS test status: $BIOS_STATUS"
           echo "UEFI test status: $UEFI_STATUS"
           if [ "$BIOS_STATUS" -ne 0 ] || [ "$UEFI_STATUS" -ne 0 ]; then
-            echo "At least one firmware boot test failed; preserving diagnostics."
+            echo "At least one firmware boot test failed; preserving serial, screen and QEMU diagnostics."
             exit 1
           fi
           echo "BIOS and UEFI QEMU boot tests reached the graphical login manager."
