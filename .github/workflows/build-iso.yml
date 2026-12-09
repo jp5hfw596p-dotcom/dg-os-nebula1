@@ -63,7 +63,7 @@ jobs:
             --iso-application "DG OS NEBULA" \
             --iso-publisher "DG OS Project" \
             --iso-volume "DGOS_NEBULA" \
-            --bootappend-live "boot=live components username=nebula hostname=dg-os-nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us console=tty0 console=ttyS0,115200n8 systemd.show_status=1 systemd.log_target=console"
+            --bootappend-live "boot=live components username=nebula hostname=dg-os-nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us console=ttyS0,115200n8 earlycon=uart,io,0x3f8,115200n8 loglevel=7 ignore_loglevel systemd.show_status=1 systemd.log_target=console systemd.log_level=debug"
 
       - name: Prepare BIOS boot files without legacy SVG conversion
         run: |
@@ -120,6 +120,17 @@ jobs:
           echo "Live kernel and initrd are present."
           ls -lh binary/live/vmlinuz binary/live/initrd.img
 
+      - name: Verify generated bootloader kernel arguments
+        run: |
+          set -eu
+          mkdir -p vm-test
+          find binary/isolinux binary/boot/grub -maxdepth 3 -type f -print 2>/dev/null | sort | tee vm-test/boot-config-files.txt
+          grep -R -n -E 'boot=live|console=ttyS0|earlycon=uart' binary/isolinux binary/boot/grub 2>/dev/null | tee vm-test/generated-boot-entries.txt
+          grep -q 'boot=live' vm-test/generated-boot-entries.txt
+          grep -q 'console=ttyS0' vm-test/generated-boot-entries.txt
+          grep -q 'earlycon=uart' vm-test/generated-boot-entries.txt
+          echo "Generated BIOS/UEFI menu entries contain live boot and serial diagnostics."
+
       - name: Boot-test ISO in QEMU (BIOS and UEFI)
         run: |
           set -eu
@@ -132,10 +143,12 @@ jobs:
             LOG="vm-test/${MODE}.log"
             STATUS=0
             timeout --signal=TERM 360s qemu-system-x86_64 \
-              -accel tcg,thread=multi -machine q35 -m 4096 -smp 2 -vga std \
-              -cdrom "$ISO" -boot order=d,menu=off -display none -serial "file:$LOG" \
-              -monitor none -nic none -no-reboot "$@" || STATUS=$?
+              -accel tcg,thread=multi -machine pc -cpu max -m 4096 -smp 4 -vga std \
+              -cdrom "$ISO" -boot order=d,strict=on,menu=off -display none -serial "file:$LOG" \
+              -monitor none -nic none -no-reboot -d guest_errors,cpu_reset -D "vm-test/${MODE}-qemu-debug.log" "$@" || STATUS=$?
             echo "$MODE QEMU exit status: $STATUS"
+            echo "--- $MODE serial log size ---"
+            wc -c "$LOG" || true
             if grep -Eiq 'Reached target graphical.target|Started sddm.service|Started Simple Desktop Display Manager' "$LOG"; then
               echo "$MODE boot reached the graphical login manager."
             else
@@ -160,7 +173,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nebula-qemu-diagnostics
-          path: vm-test/*.log
+          path: vm-test/*
           if-no-files-found: ignore
           retention-days: 7
 
