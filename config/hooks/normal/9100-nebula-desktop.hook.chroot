@@ -77,7 +77,17 @@ ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
 test -L /etc/systemd/system/display-manager.service
 test -L /etc/systemd/system/default.target
 
-# TEMPORARY: collect the real greeter journal after SDDM starts during QEMU testing.
+# Prepare the live user after live-config and before SDDM starts.
+LIVE_USER_SCRIPT=/usr/local/sbin/nebula-live-user
+LIVE_USER_UNIT=/etc/systemd/system/nebula-live-user.service
+test -s "$LIVE_USER_SCRIPT"
+test -s "$LIVE_USER_UNIT"
+chmod 0755 "$LIVE_USER_SCRIPT"
+mkdir -p /etc/systemd/system/sddm.service.wants
+ln -sfn ../nebula-live-user.service /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+test -L /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+
+# TEMPORARY: collect login and Plasma diagnostics during QEMU testing.
 DIAG_SCRIPT=/usr/local/sbin/nebula-sddm-diagnostics
 DIAG_UNIT=/etc/systemd/system/nebula-sddm-diagnostics.service
 test -s "$DIAG_SCRIPT"
