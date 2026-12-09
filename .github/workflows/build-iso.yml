@@ -144,7 +144,8 @@ jobs:
             STATUS=0
             timeout --signal=TERM 240s qemu-system-x86_64 \
               -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga std \
-              -drive "file=$ISO,media=cdrom,readonly=on" -boot order=d \
+              -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
+              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0 -boot order=d,once=d \
               -display none -serial "file:$LOG" -monitor none -nic none \
               -no-reboot -d guest_errors,cpu_reset,int -D "vm-test/${MODE}-qemu-debug.log" "$@" || STATUS=$?
             echo "$MODE QEMU exit status: $STATUS"
