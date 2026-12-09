@@ -17,6 +17,13 @@ test -x /usr/bin/calamares-install-debian
 test -s /usr/share/applications/calamares-install-debian.desktop
 test -s /etc/calamares/modules/bootloader.conf
 
+# Verify and select the custom DG OS NEBULA SDDM greeter.
+test -s /usr/share/sddm/themes/nebula/metadata.desktop
+test -s /usr/share/sddm/themes/nebula/Main.qml
+test -s /usr/share/sddm/themes/nebula/background.svg
+test -s /etc/sddm.conf.d/10-nebula-theme.conf
+grep -q '^Current=nebula$' /etc/sddm.conf.d/10-nebula-theme.conf
+
 # Make the graphical login manager and graphical target the system defaults.
 SDDM_UNIT=""
 for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
@@ -29,4 +36,4 @@ ln -sfn /lib/systemd/system/graphical.target /etc/systemd/system/default.target
 
 test -L /etc/systemd/system/display-manager.service
 test -L /etc/systemd/system/default.target
-echo "DG OS NEBULA desktop and Calamares profile verified; SDDM and graphical.target configured."
+echo "DG OS NEBULA desktop, custom SDDM theme and Calamares profile verified; graphical.target configured."
