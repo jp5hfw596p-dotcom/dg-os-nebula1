@@ -146,12 +146,12 @@ jobs:
             DEBUG="vm-test/${MODE}-qemu-debug.log"
             rm -f "$LOG" "$MONITOR" "$SCREEN" "$DEBUG"
             STATUS=0
-            timeout --signal=TERM 240s qemu-system-x86_64 \\
-              -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga std \\
-              -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \\
-              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0 -boot order=d,once=d \\
-              -display vnc=127.0.0.1:1 -serial "file:$LOG" \\
-              -monitor "unix:$MONITOR,server=on,wait=off" -nic none \\
+            timeout --signal=TERM 240s qemu-system-x86_64 \
+              -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga std \
+              -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
+              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0 -boot order=d,once=d \
+              -display vnc=127.0.0.1:1 -serial "file:$LOG" \
+              -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
               -no-reboot -d guest_errors,cpu_reset,int -D "$DEBUG" "$@" &
             QEMU_PID=$!
             # Capture the actual virtual display even when the guest has not configured serial output.
@@ -161,7 +161,7 @@ jobs:
             done
             if [ -S "$MONITOR" ]; then
               sleep 45
-              printf 'screendump %s\\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
+              printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
             else
               echo "$MODE QEMU monitor socket did not appear."
             fi
@@ -188,8 +188,8 @@ jobs:
           test -s "$OVMF_VARS_TEMPLATE"
           cp "$OVMF_VARS_TEMPLATE" vm-test/OVMF_VARS.fd
           UEFI_STATUS=0
-          boot_test UEFI \\
-            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \\
+          boot_test UEFI \
+            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
             -drive "if=pflash,format=raw,file=$PWD/vm-test/OVMF_VARS.fd" || UEFI_STATUS=$?
           echo "BIOS test status: $BIOS_STATUS"
           echo "UEFI test status: $UEFI_STATUS"
