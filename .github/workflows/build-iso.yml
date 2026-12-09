@@ -149,7 +149,7 @@ jobs:
             timeout --signal=TERM 240s qemu-system-x86_64 \
               -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga std \
               -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
-              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0 -boot order=d,once=d \
+              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d \
               -display vnc=127.0.0.1:1 -serial "file:$LOG" \
               -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
               -no-reboot -d guest_errors,cpu_reset,int -D "$DEBUG" "$@" &
@@ -177,7 +177,7 @@ jobs:
             ls -lh "$SCREEN" 2>/dev/null || true
             echo "--- $MODE serial tail ---"
             tail -n 100 "$LOG" || true
-            if grep -Eiq 'Reached target graphical.target|Started sddm.service|Started Simple Desktop Display Manager' "$LOG"; then
+            if sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' "$LOG" > "vm-test/${MODE}-serial-clean.log" && grep -Eiq 'Reached target graphical.target|Started sddm.service|Started Simple Desktop Display Manager' "vm-test/${MODE}-serial-clean.log"; then
               echo "$MODE boot reached the graphical login manager."
               return 0
             fi
@@ -186,8 +186,13 @@ jobs:
           }
           BIOS_STATUS=0
           boot_test BIOS || BIOS_STATUS=$?
-          OVMF_CODE="$(find /usr/share/OVMF -maxdepth 1 -type f -iname '*CODE*.fd' -print -quit)"
-          OVMF_VARS_TEMPLATE="$(find /usr/share/OVMF -maxdepth 1 -type f -iname '*VARS*.fd' -print -quit)"
+          if [ -s /usr/share/OVMF/OVMF_CODE_4M.fd ] && [ -s /usr/share/OVMF/OVMF_VARS_4M.fd ]; then
+            OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.fd
+            OVMF_VARS_TEMPLATE=/usr/share/OVMF/OVMF_VARS_4M.fd
+          else
+            OVMF_CODE=/usr/share/OVMF/OVMF_CODE.fd
+            OVMF_VARS_TEMPLATE=/usr/share/OVMF/OVMF_VARS.fd
+          fi
           test -s "$OVMF_CODE"
           test -s "$OVMF_VARS_TEMPLATE"
           cp "$OVMF_VARS_TEMPLATE" vm-test/OVMF_VARS.fd
