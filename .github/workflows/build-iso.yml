@@ -77,6 +77,20 @@ jobs:
           find config/bootloaders/isolinux -type f -name '*.svgz' -delete
           test -s config/bootloaders/isolinux/isolinux.bin
           test -s config/bootloaders/isolinux/vesamenu.c32
+          # Replace user-visible Debian branding in BIOS boot menu templates.
+          find config/bootloaders/isolinux -type f ! -name '*.bin' ! -name '*.c32' -exec sed -i \
+            -e 's/Debian GNU\/Linux Live/DG OS NEBULA Live/g' \
+            -e 's/Debian GNU\/Linux/DG OS NEBULA/g' \
+            -e 's/Debian Live/NEBULA Live/g' \
+            -e 's/Debian/NEBULA/g' {} +
+          # Replace user-visible Debian branding in GRUB EFI menu templates.
+          if [ -d config/bootloaders/grub-efi ]; then
+            find config/bootloaders/grub-efi -type f ! -name '*.efi' -exec sed -i \
+              -e 's/Debian GNU\/Linux Live/DG OS NEBULA Live/g' \
+              -e 's/Debian GNU\/Linux/DG OS NEBULA/g' \
+              -e 's/Debian Live/NEBULA Live/g' \
+              -e 's/Debian/NEBULA/g' {} +
+          fi
           if find config/bootloaders/isolinux -type f -name '*.svg' -print -quit | grep -q .; then
             echo "SVG assets remain in the Syslinux tree"
             exit 1
