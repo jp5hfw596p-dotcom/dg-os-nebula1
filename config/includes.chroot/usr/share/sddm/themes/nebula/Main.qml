@@ -94,6 +94,8 @@ Rectangle {
                         font.pixelSize: 17
                         visible: username.text.length === 0
                     }
+                    KeyNavigation.tab: password
+                    Keys.onTabPressed: password.forceActiveFocus()
                     Keys.onReturnPressed: password.forceActiveFocus()
                 }
             }
@@ -113,6 +115,7 @@ Rectangle {
                     color: "white"
                     font.pixelSize: 17
                     echoMode: TextInput.Password
+                    KeyNavigation.backtab: username
                     selectByMouse: true
                     Text {
                         anchors.fill: parent
