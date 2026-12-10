@@ -1,15 +1,47 @@
 #!/bin/sh
 set -eu
-for attempt in $(seq 1 40); do
-  if pgrep -u "$(id -u)" -x plasmashell >/dev/null 2>&1 && command -v qdbus6 >/dev/null 2>&1; then break; fi
+
+LOG_TAG=nebula-desktop
+USER_HOME="$HOME"
+WALLPAPER=/usr/share/backgrounds/dg-os-nebula.svg
+LAYOUT=/usr/share/dg-os-nebula/plasma-layout.js
+
+log() { logger -t "$LOG_TAG" -- "$*" 2>/dev/null || true; }
+
+# Wait for the user's Plasma shell and its D-Bus service. Do not silently
+# report success if the panel configuration was never applied.
+READY=0
+for attempt in $(seq 1 60); do
+  if pgrep -u "$(id -u)" -x plasmashell >/dev/null 2>&1 &&
+     command -v qdbus6 >/dev/null 2>&1 &&
+     qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell >/dev/null 2>&1; then
+    READY=1
+    break
+  fi
   sleep 2
 done
-pgrep -u "$(id -u)" -x plasmashell >/dev/null 2>&1 || exit 0
-plasma-apply-colorscheme NEBULA-Original >/dev/null 2>&1 || true
-if command -v plasma-apply-desktoptheme >/dev/null 2>&1; then plasma-apply-desktoptheme org.kde.nebula >/dev/null 2>&1 || true; fi
-plasma-apply-wallpaperimage /usr/share/backgrounds/dg-os-nebula.svg >/dev/null 2>&1 || true
-LAYOUT=/usr/share/dg-os-nebula/plasma-layout.js
-if [ -s "$LAYOUT" ] && command -v qdbus6 >/dev/null 2>&1; then
- qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$LAYOUT")" >/dev/null 2>&1 || true
+
+if [ "$READY" -ne 1 ]; then
+  log "ERROR: Plasma shell D-Bus did not become ready; desktop layout was not applied."
+  exit 1
 fi
+
+if [ ! -s "$WALLPAPER" ] || [ ! -s "$LAYOUT" ]; then
+  log "ERROR: required NEBULA wallpaper or panel layout is missing."
+  exit 1
+fi
+
+plasma-apply-colorscheme NEBULA-Original
+if command -v plasma-apply-desktoptheme >/dev/null 2>&1; then
+  plasma-apply-desktoptheme org.kde.nebula
+fi
+plasma-apply-wallpaperimage "$WALLPAPER"
+
+# Apply the complete panel layout and preserve the error for diagnostics.
+LAYOUT_OUTPUT="$(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$LAYOUT")" 2>&1)" || {
+  log "ERROR: Plasma rejected NEBULA panel layout: $LAYOUT_OUTPUT"
+  exit 1
+}
+log "DG OS NEBULA wallpaper, colors and panel layout applied."
+touch "$USER_HOME/.config/nebula-desktop-ready"
 exit 0
