@@ -33,7 +33,7 @@ jobs:
             syslinux-common syslinux-utils isolinux \
             grub-pc-bin grub-efi-amd64-bin grub-efi-ia32-bin \
             mtools dosfstools rsync ca-certificates \
-            firmware-linux-free qemu-system-x86 ovmf socat librsvg2-bin fonts-dejavu-core tesseract-ocr
+            firmware-linux-free qemu-system-x86 ovmf socat librsvg2-bin fonts-dejavu-core tesseract-ocr imagemagick x11-xserver-utils
 
       - name: Check out source
         uses: actions/checkout@v4
@@ -215,9 +215,11 @@ jobs:
               DESKTOP_SCREEN="vm-test/${MODE}-desktop-screen.ppm"
               printf 'screendump %s\n' "$DESKTOP_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$DESKTOP_SCREEN"
+              convert "$DESKTOP_SCREEN" -define png:compression-level=9 "vm-test/${MODE}-desktop-screen.png"
+              test -s "vm-test/${MODE}-desktop-screen.png"
               # OCR is advisory: Plasma desktop captures can contain no reliably
               # recognized text even when the desktop is visibly rendered.
-              tesseract "$DESKTOP_SCREEN" "vm-test/${MODE}-desktop-ocr" 2>/dev/null || true
+              tesseract "vm-test/${MODE}-desktop-screen.png" "vm-test/${MODE}-desktop-ocr" 2>/dev/null || true
               OCR_TEXT="vm-test/${MODE}-desktop-ocr.txt"
               test -s "$DESKTOP_SCREEN"
               SCREEN_BYTES="$(wc -c < "$DESKTOP_SCREEN")"
