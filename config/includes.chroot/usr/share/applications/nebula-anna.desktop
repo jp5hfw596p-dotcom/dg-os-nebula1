@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ANNA – Photo Hologram
+GenericName=NEBULA AI Avatar Studio
+Comment=Create a holographic ANNA from a photo
+Exec=/usr/local/bin/nebula-anna
+Icon=dg-os-nebula
+Terminal=false
+Categories=Graphics;Utility;
+StartupNotify=true
