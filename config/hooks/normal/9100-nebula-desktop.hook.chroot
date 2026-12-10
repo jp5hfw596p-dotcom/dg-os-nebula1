@@ -67,6 +67,21 @@ test -s /usr/local/bin/nebula-set-wallpaper
 test -s /etc/xdg/autostart/nebula-wallpaper.desktop
 chmod 0755 /usr/local/bin/nebula-set-wallpaper
 
+# Verify the NEBULA theme chooser, color schemes and bundled backgrounds.
+dpkg-query -W -f='${db:Status-Status}' kdialog | grep -qx installed
+test -x /usr/bin/kdialog
+test -x /usr/bin/plasma-apply-colorscheme
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-theme-settings
+test -s /usr/share/applications/nebula-theme-settings.desktop
+for THEME in Original Dark Purple Light; do
+  test -s "/usr/share/color-schemes/NEBULA-${THEME}.colors"
+done
+for THEME in original dark purple light; do
+  test -s "/usr/share/backgrounds/nebula-${THEME}.svg"
+done
+chmod 0755 /usr/local/bin/nebula-theme-settings
+
 # Ensure SDDM is the display manager and the system boots graphically.
 SDDM_UNIT=""
 for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
