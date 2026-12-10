@@ -4,12 +4,13 @@ set +e
 echo "===== NEBULA DESKTOP CHECK BEGIN ====="
 echo "NEBULA live user check: $(getent passwd nebula || echo missing)"
 
-# Give SDDM and Plasma time to finish starting, but never block boot for minutes.
+# Plasma may run on either X11 or Wayland. Detect both window managers.
 READY=0
-for attempt in $(seq 1 20); do
+for attempt in $(seq 1 25); do
   PLASMA_SHELL="$(pgrep -u nebula -x plasmashell 2>/dev/null)"
-  KWIN="$(pgrep -u nebula -x kwin_x11 2>/dev/null)"
-  if [ -n "$PLASMA_SHELL" ] && [ -n "$KWIN" ]; then
+  KWIN_X11="$(pgrep -u nebula -x kwin_x11 2>/dev/null)"
+  KWIN_WAYLAND="$(pgrep -u nebula -x kwin_wayland 2>/dev/null)"
+  if [ -n "$PLASMA_SHELL" ] && { [ -n "$KWIN_X11" ] || [ -n "$KWIN_WAYLAND" ]; }; then
     READY=1
     break
   fi
@@ -18,7 +19,15 @@ done
 
 if [ "$READY" -eq 1 ]; then
   echo "NEBULA_PLASMA_SESSION_OK"
-  ps -o pid,user,comm,args -p "$PLASMA_SHELL","$KWIN" 2>&1
+  echo "--- Plasma shell ---"
+  ps -o pid,user,comm,args -p "$PLASMA_SHELL" 2>&1
+  if [ -n "$KWIN_X11" ]; then
+    echo "NEBULA_DISPLAY_SERVER=X11"
+    ps -o pid,user,comm,args -p "$KWIN_X11" 2>&1
+  else
+    echo "NEBULA_DISPLAY_SERVER=Wayland"
+    ps -o pid,user,comm,args -p "$KWIN_WAYLAND" 2>&1
+  fi
 else
   echo "NEBULA_PLASMA_SESSION_NOT_READY"
   echo "--- desktop processes ---"
