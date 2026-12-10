@@ -4,6 +4,7 @@ syslinux-common
 # DG OS NEBULA desktop packages
 xserver-xorg
 xserver-xorg-video-all
+x11-xserver-utils
 plasma-desktop
 plasma-workspace
 plasma-nm
