@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ANNA · NEBULA AI</title>
+<style>
+:root{color-scheme:dark;--cyan:#32d9ff;--panel:rgba(4,22,42,.88)}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#123b61,#061323 50%,#020811);color:#eafaff;font:15px system-ui}header{padding:20px;text-align:center;border-bottom:1px solid #1c80a866}.brand{font-size:clamp(25px,5vw,42px);font-weight:800;letter-spacing:.18em;color:var(--cyan);text-shadow:0 0 18px #00aaff}.sub{color:#8abbd0;font-size:12px;letter-spacing:.2em}main{max-width:980px;margin:24px auto;padding:0 16px}.panel{background:var(--panel);border:1px solid #27caff66;border-radius:16px;padding:20px;box-shadow:0 0 24px #007dbb22}.intro{text-align:center;margin-bottom:18px}.intro h1{margin:4px 0 8px;font-size:24px}.muted{color:#93b9cc;font-size:13px;line-height:1.55}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:112px;padding:14px;border:1px solid #2586a8;border-radius:12px;background:#071e35;color:#eafaff;cursor:pointer;text-align:center}.pick:hover,.style.active{border-color:var(--cyan);box-shadow:0 0 16px #00bfff66}.pick .ico{font-size:28px;color:var(--cyan)}input[type=file]{display:none}.styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}.style{padding:13px 8px;border:1px solid #23617e;border-radius:10px;background:#06182c;color:#eafaff;cursor:pointer}.style b{display:block;color:var(--cyan);font-size:17px}.style small{color:#9bbdcc}.preview{display:none;margin-top:18px;text-align:center}.preview img{max-width:100%;max-height:620px;border-radius:12px;border:1px solid #2dcfff88;box-shadow:0 0 24px #009dff33}.primary{width:100%;padding:15px;border:1px solid var(--cyan);border-radius:10px;background:linear-gradient(90deg,#064d77,#0879a7);color:white;font-size:16px;font-weight:700;cursor:pointer}.primary:disabled{opacity:.5;cursor:wait}.notice{padding:12px;border-radius:9px;background:#071b30;color:#a6c8d8;font-size:12px;line-height:1.5;margin-top:16px}.status{margin-top:12px;min-height:24px;color:#8eeaff;text-align:center}.keywarn{display:none;color:#ffd27a}.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.row button{background:#071b30;border:1px solid #267999;color:#dffaff;border-radius:8px;padding:9px 14px;cursor:pointer}@media(max-width:600px){main{padding:0 10px}.panel{padding:14px}.styles{gap:6px}.style{font-size:13px}.style small{font-size:10px}}
+</style></head><body>
+<header><div class="brand">ANNA</div><div class="sub">DG OS NEBULA · PHOTO HOLOGRAM STUDIO</div></header>
+<main><section class="panel">
+<div class="intro"><h1>Vytvor si vlastnú ANNU</h1><div class="muted">Nahraj fotografiu alebo sa odfoť. Anna zachová pôvodné črty tváre a zmení oblečenie na holografický oblek.</div></div>
+<div class="actions">
+<label class="pick" for="upload"><span class="ico">▧</span><b>Nahrať fotografiu</b><span class="muted">Vybrať z galérie alebo súborov</span></label>
+<label class="pick" for="camera"><span class="ico">◎</span><b>Odfotiť sa</b><span class="muted">Otvoriť prednú kameru</span></label>
+<input id="upload" type="file" accept="image/jpeg,image/png,image/webp">
+<input id="camera" type="file" accept="image/*" capture="user">
+</div>
+<div id="sourcePreview" class="preview"><div class="muted">Vstupná fotografia</div><img id="sourceImg" alt="Vybraná fotografia"></div>
+<h3>Vyber oblečenie Anny</h3>
+<div class="styles">
+<button class="style active" data-style="V1"><b>V1</b><small>Futuristický oblek</small></button>
+<button class="style" data-style="V2"><b>V2</b><small>Elegantné šaty</small></button>
+<button class="style" data-style="V3"><b>V3</b><small>Casual štýl</small></button>
+</div>
+<button id="generate" class="primary" disabled>VYGENEROVAŤ HOLOGRAM</button>
+<div id="status" class="status">Najprv vyber alebo odfoť fotografiu.</div>
+<div id="keywarn" class="notice keywarn">Na generovanie treba nakonfigurovať OpenAI API kľúč. Ulož ho do súboru ~/.config/nebula-anna/api-key s právami 600. Kľúč nevkladaj do webovej stránky.</div>
+<div id="result" class="preview"><h3>Vygenerovaná ANNA</h3><img id="resultImg" alt="Vygenerovaný hologram"><div class="row"><button id="download">Uložiť obrázok</button><button id="another">Vytvoriť ďalšiu verziu</button></div></div>
+<div class="notice">Súkromie: zdrojová fotografia sa spracuje v pamäti a neukladá sa na disk. Na vytvorenie hologramu sa odošle do OpenAI Images API. Výsledné obrázky sa ukladajú lokálne v používateľskom profile (najviac 12 posledných).</div>
+</section></main>
+<script>
+let selectedStyle="V1", sourceFile=null, resultUrl=null;
+const $=id=>document.getElementById(id);
+function chooseFile(file){if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){ $("status").textContent="Použi JPG, PNG alebo WebP.";return;}if(file.size>15*1024*1024){$("status").textContent="Fotografia je väčšia ako 15 MB.";return;}sourceFile=file;$("sourceImg").src=URL.createObjectURL(file);$("sourcePreview").style.display="block";$("generate").disabled=false;$("status").textContent="Fotografia pripravená. Vyber vzhľad Anny.";}
+$("upload").addEventListener("change",e=>chooseFile(e.target.files[0]));$("camera").addEventListener("change",e=>chooseFile(e.target.files[0]));
+document.querySelectorAll(".style").forEach(b=>b.addEventListener("click",()=>{selectedStyle=b.dataset.style;document.querySelectorAll(".style").forEach(x=>x.classList.toggle("active",x===b));}));
+async function status(){try{const r=await fetch("/api/status");const s=await r.json();$("keywarn").style.display=s.api_key_configured?"none":"block";}catch(e){$("status").textContent="Lokálna služba nie je dostupná.";}}
+$("generate").addEventListener("click",async()=>{if(!sourceFile)return;$("generate").disabled=true;$("status").textContent="Anna vytvára hologram. Môže to chvíľu trvať…";$("result").style.display="none";try{const r=await fetch("/api/generate?style="+selectedStyle,{method:"POST",headers:{"Content-Type":sourceFile.type},body:sourceFile});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||"Generovanie zlyhalo.");resultUrl=d.image;$("resultImg").src=resultUrl;$("result").style.display="block";$("status").textContent="Hotovo. Hologram "+selectedStyle+" je uložený v počítači.";}catch(e){$("status").textContent=e.message;}finally{$("generate").disabled=false;}});
+$("download").addEventListener("click",()=>{if(!resultUrl)return;const a=document.createElement("a");a.href=resultUrl;a.download="anna-hologram-"+selectedStyle+".png";a.click();});
+$("another").addEventListener("click",()=>{$("result").style.display="none";$("status").textContent="Vyber inú verziu a znova vygeneruj hologram.";});
+status();
+</script></body></html>
