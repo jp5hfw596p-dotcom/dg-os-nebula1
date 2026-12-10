@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+CHOICE="$(/usr/bin/kdialog --title "DG OS NEBULA" --menu "Vyber vzhľad pracovnej plochy:" \
+  original "NEBULA Original (predvolená)" \
+  dark "NEBULA Dark" \
+  purple "NEBULA Purple" \
+  light "NEBULA Light")" || exit 0
+
+case "$CHOICE" in
+  original) SCHEME="NEBULA-Original"; WALLPAPER="nebula-original.svg" ;;
+  dark)     SCHEME="NEBULA-Dark";     WALLPAPER="nebula-dark.svg" ;;
+  purple)   SCHEME="NEBULA-Purple";   WALLPAPER="nebula-purple.svg" ;;
+  light)    SCHEME="NEBULA-Light";    WALLPAPER="nebula-light.svg" ;;
+  *) exit 1 ;;
+esac
+
+/usr/bin/plasma-apply-colorscheme "$SCHEME"
+/usr/bin/plasma-apply-wallpaperimage "/usr/share/backgrounds/$WALLPAPER"
+/usr/bin/kdialog --passivepopup "Vzhľad $SCHEME bol použitý." 3
