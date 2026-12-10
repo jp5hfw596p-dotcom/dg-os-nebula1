@@ -22,12 +22,7 @@ var tasks = nebulaPanel.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
-    "applications:firefox-esr.desktop",
-    "applications:org.kde.discover.desktop",
-    "applications:org.kde.elisa.desktop",
-    "applications:org.kde.kate.desktop",
-    "applications:org.kde.konsole.desktop",
-    "applications:systemsettings.desktop"
+    "applications:org.kde.konsole.desktop"
 ].join(","));
 
 var rightSpacer = nebulaPanel.addWidget("org.kde.plasma.panelspacer");
