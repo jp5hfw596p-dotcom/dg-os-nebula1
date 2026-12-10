@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install DG OS NEBULA
+Name[sk]=Nainštalovať DG OS NEBULA
+Comment=Install DG OS NEBULA on this computer
+Comment[sk]=Nainštalovať DG OS NEBULA do počítača
+Exec=calamares-install-debian
+Icon=dg-os-nebula
+Terminal=false
+Categories=System;
+StartupNotify=true
