@@ -81,7 +81,7 @@ Rectangle {
                     anchors.leftMargin: 14
                     anchors.rightMargin: 14
                     verticalAlignment: TextInput.AlignVCenter
-                    text: userModel.lastUser
+                    text: (userModel.lastUser && userModel.lastUser.length > 0) ? userModel.lastUser : "nebula"
                     color: "white"
                     font.pixelSize: 17
                     selectByMouse: true
