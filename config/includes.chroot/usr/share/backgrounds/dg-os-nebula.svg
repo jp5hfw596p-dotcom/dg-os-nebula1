@@ -1,42 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
 <defs>
- <linearGradient id="space" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#020817"/><stop offset=".48" stop-color="#080827"/><stop offset="1" stop-color="#02091b"/></linearGradient>
- <radialGradient id="blueGlow"><stop stop-color="#087bff" stop-opacity=".7"/><stop offset="1" stop-color="#087bff" stop-opacity="0"/></radialGradient>
- <radialGradient id="violetGlow"><stop stop-color="#a020ff" stop-opacity=".62"/><stop offset="1" stop-color="#a020ff" stop-opacity="0"/></radialGradient>
- <linearGradient id="nebula" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#087bff" stop-opacity="0"/><stop offset=".3" stop-color="#00baff" stop-opacity=".8"/><stop offset=".68" stop-color="#a42cff" stop-opacity=".75"/><stop offset="1" stop-color="#a42cff" stop-opacity="0"/></linearGradient>
- <linearGradient id="planet" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#174d91"/><stop offset=".2" stop-color="#071a3c"/><stop offset="1" stop-color="#020713"/></linearGradient>
- <linearGradient id="horizon" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#087dff" stop-opacity="0"/><stop offset=".28" stop-color="#00aaff"/><stop offset=".65" stop-color="#9d45ff"/><stop offset="1" stop-color="#087dff" stop-opacity="0"/></linearGradient>
- <linearGradient id="title" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#eaf7ff"/><stop offset=".52" stop-color="#82cfff"/><stop offset="1" stop-color="#d4b8ff"/></linearGradient>
- <filter id="blur"><feGaussianBlur stdDeviation="55"/></filter>
- <filter id="glow"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
- <clipPath id="earth"><path d="M-80 1040C280 780 560 690 960 690s680 90 1040 350v390H-80Z"/></clipPath>
+ <linearGradient id="space" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#020718"/><stop offset=".52" stop-color="#080827"/><stop offset="1" stop-color="#03051a"/></linearGradient>
+ <radialGradient id="blueCloud"><stop stop-color="#087bff" stop-opacity=".95"/><stop offset=".34" stop-color="#0755c9" stop-opacity=".68"/><stop offset="1" stop-color="#04133b" stop-opacity="0"/></radialGradient>
+ <radialGradient id="purpleCloud"><stop stop-color="#d02cff" stop-opacity=".92"/><stop offset=".38" stop-color="#7a16d8" stop-opacity=".7"/><stop offset="1" stop-color="#26054f" stop-opacity="0"/></radialGradient>
+ <linearGradient id="ribbon1" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#087cff" stop-opacity=".05"/><stop offset=".28" stop-color="#00baff"/><stop offset=".65" stop-color="#754dff"/><stop offset="1" stop-color="#ed36ff" stop-opacity=".8"/></linearGradient>
+ <linearGradient id="ribbon2" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#00aaff"/><stop offset=".5" stop-color="#247bff"/><stop offset="1" stop-color="#c72cff"/></linearGradient>
+ <linearGradient id="title" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#f4fbff"/><stop offset=".48" stop-color="#9edfff"/><stop offset="1" stop-color="#e4b7ff"/></linearGradient>
+ <filter id="cloud"><feGaussianBlur stdDeviation="62"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="star"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <rect width="1920" height="1080" fill="url(#space)"/>
-<ellipse cx="360" cy="270" rx="520" ry="370" fill="url(#blueGlow)" opacity=".8"/>
-<ellipse cx="1510" cy="300" rx="530" ry="390" fill="url(#violetGlow)" opacity=".85"/>
-<g filter="url(#blur)" fill="none" stroke="url(#nebula)" stroke-linecap="round">
- <path d="M-100 430C250 100 490 170 770 400S1320 570 2030 150" stroke-width="145" opacity=".58"/>
- <path d="M-80 620C300 360 480 390 760 570S1360 780 2020 430" stroke-width="95" opacity=".4"/>
- <path d="M400 -80C690 180 900 190 1180 20S1650 -40 1940 210" stroke-width="75" opacity=".45"/>
+<g filter="url(#cloud)">
+ <ellipse cx="250" cy="210" rx="410" ry="300" fill="url(#blueCloud)"/>
+ <ellipse cx="1660" cy="235" rx="430" ry="330" fill="url(#purpleCloud)"/>
+ <ellipse cx="120" cy="890" rx="390" ry="250" fill="url(#purpleCloud)"/>
+ <ellipse cx="1780" cy="920" rx="420" ry="260" fill="url(#blueCloud)"/>
+ <path d="M-100 400C170 120 390 120 610 320S1050 490 1320 290 1740 90 2050 250" fill="none" stroke="#146bff" stroke-width="150" opacity=".34"/>
+ <path d="M-80 850C180 650 410 640 630 820S1060 990 1290 780 1740 590 2020 790" fill="none" stroke="#c327ff" stroke-width="155" opacity=".36"/>
 </g>
-<g fill="#d9edff">
- <circle cx="110" cy="115" r="2"/><circle cx="240" cy="340" r="1.5"/><circle cx="390" cy="90" r="2"/><circle cx="530" cy="250" r="1.3"/><circle cx="690" cy="80" r="1.7"/><circle cx="850" cy="310" r="1.4"/><circle cx="1010" cy="115" r="2"/><circle cx="1190" cy="260" r="1.5"/><circle cx="1370" cy="90" r="1.8"/><circle cx="1540" cy="330" r="1.5"/><circle cx="1740" cy="130" r="2"/><circle cx="1850" cy="400" r="1.5"/><circle cx="300" cy="570" r="1.2"/><circle cx="650" cy="500" r="1.6"/><circle cx="1200" cy="520" r="1.4"/><circle cx="1650" cy="610" r="1.8"/>
+<g fill="none" stroke-linecap="round">
+ <path d="M-80 500C190 420 340 520 520 635S890 820 1110 720 1480 480 2010 540" stroke="url(#ribbon1)" stroke-width="92" opacity=".38" filter="url(#soft)"/>
+ <path d="M-80 475C190 395 340 495 520 610S890 795 1110 695 1480 455 2010 515" stroke="url(#ribbon1)" stroke-width="8" filter="url(#glow)"/>
+ <path d="M-60 610C250 730 440 770 650 700S1000 550 1220 620 1630 820 1990 690" stroke="url(#ribbon2)" stroke-width="48" opacity=".25" filter="url(#soft)"/>
+ <path d="M-60 610C250 730 440 770 650 700S1000 550 1220 620 1630 820 1990 690" stroke="url(#ribbon2)" stroke-width="5" opacity=".85" filter="url(#glow)"/>
+ <path d="M-80 400C210 470 390 620 610 730S1010 850 1250 740 1640 510 2010 575" stroke="#4a49ff" stroke-width="22" opacity=".22" filter="url(#soft)"/>
 </g>
-<g filter="url(#glow)" opacity=".95">
- <path d="M0 1040C280 780 560 690 960 690s680 90 960 350" fill="none" stroke="#168cff" stroke-width="5"/>
- <path d="M0 1045C280 785 560 695 960 695s680 90 960 350" fill="none" stroke="#a64cff" stroke-width="2" opacity=".9"/>
+<g fill="#e5f4ff">
+ <circle cx="72" cy="86" r="2"/><circle cx="142" cy="300" r="1.5"/><circle cx="265" cy="70" r="2.4"/><circle cx="390" cy="190" r="1.5"/><circle cx="520" cy="55" r="1.8"/><circle cx="650" cy="250" r="1.3"/><circle cx="780" cy="95" r="2"/><circle cx="925" cy="175" r="1.4"/><circle cx="1080" cy="62" r="2"/><circle cx="1215" cy="230" r="1.5"/><circle cx="1350" cy="80" r="1.8"/><circle cx="1490" cy="190" r="1.5"/><circle cx="1630" cy="60" r="2.2"/><circle cx="1770" cy="290" r="1.4"/><circle cx="1870" cy="110" r="2"/><circle cx="100" cy="760" r="1.5"/><circle cx="330" cy="920" r="2"/><circle cx="560" cy="840" r="1.4"/><circle cx="800" cy="970" r="1.8"/><circle cx="1110" cy="900" r="1.5"/><circle cx="1390" cy="980" r="2"/><circle cx="1650" cy="860" r="1.4"/><circle cx="1850" cy="970" r="2"/>
 </g>
-<g clip-path="url(#earth)">
- <rect y="690" width="1920" height="390" fill="url(#planet)"/>
- <ellipse cx="950" cy="950" rx="1000" ry="310" fill="#061a3a" opacity=".75"/>
- <path d="M-100 920C220 780 390 880 650 810S1120 760 1350 850s420 70 700-70" fill="none" stroke="#1b6ab5" stroke-width="36" opacity=".18"/>
- <path d="M-100 1020C220 850 420 950 700 880S1120 840 1390 930s400 50 650-90" fill="none" stroke="#5b35bd" stroke-width="30" opacity=".2"/>
- <g fill="#d5eaff" opacity=".7"><circle cx="280" cy="930" r="2"/><circle cx="430" cy="880" r="1.5"/><circle cx="760" cy="850" r="1.5"/><circle cx="1100" cy="900" r="2"/><circle cx="1450" cy="875" r="1.5"/><circle cx="1700" cy="960" r="2"/></g>
-</g>
+<g fill="#dff5ff" filter="url(#star)"><circle cx="265" cy="70" r="3"/><circle cx="1080" cy="62" r="2.6"/><circle cx="1630" cy="60" r="3"/><circle cx="330" cy="920" r="2.5"/></g>
 <g text-anchor="middle" font-family="DejaVu Sans, sans-serif">
- <text x="960" y="185" font-size="38" letter-spacing="13" fill="#eaf5ff">DG OS</text>
- <text x="960" y="285" font-size="100" font-weight="300" letter-spacing="12" fill="url(#title)" filter="url(#glow)">NEBULA</text>
- <path d="M635 325C790 390 1110 390 1285 315" fill="none" stroke="url(#horizon)" stroke-width="4" filter="url(#glow)"/>
- <text x="960" y="375" font-size="18" letter-spacing="7" fill="#a8c9ef" opacity=".8">V2  •  EXPLORE BEYOND</text>
+ <text x="960" y="300" font-size="54" letter-spacing="16" fill="#eaf7ff" filter="url(#glow)">DG OS</text>
+ <text x="960" y="430" font-size="142" font-weight="300" letter-spacing="12" fill="url(#title)" filter="url(#glow)">NEBULA</text>
+ <path d="M490 485C690 405 1220 405 1430 485" fill="none" stroke="url(#ribbon1)" stroke-width="5" filter="url(#glow)"/>
+ <text x="960" y="555" font-size="30" letter-spacing="10" fill="#d9eaff">v2.0 – EXPLORE BEYOND</text>
 </g>
 </svg>
