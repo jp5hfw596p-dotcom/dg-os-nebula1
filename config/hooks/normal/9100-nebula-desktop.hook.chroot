@@ -170,6 +170,8 @@ DESKTOP_EOF
 
 # Verify the official cosmic wallpaper, complete Plasma layout and NEBULA desktop theme.
 test -s /usr/share/backgrounds/dg-os-nebula.svg
+grep -Fxq "WALLPAPER=/usr/share/backgrounds/dg-os-nebula.svg" /usr/local/bin/nebula-configure-desktop
+grep -Fxq "WALLPAPER=/usr/share/backgrounds/dg-os-nebula.svg" /usr/local/bin/nebula-set-wallpaper
 chmod 0755 /usr/local/bin/nebula-configure-desktop
 chmod 0755 /usr/local/bin/nebula-set-wallpaper
 chmod 0755 /usr/local/bin/nebula-theme-settings
