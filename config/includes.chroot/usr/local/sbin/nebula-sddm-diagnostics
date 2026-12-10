@@ -4,6 +4,11 @@ set +e
 echo "===== NEBULA LOGIN CHECK BEGIN ====="
 echo "NEBULA live user check: $(getent passwd nebula || echo missing)"
 echo "NEBULA_LOGIN_USER=nebula"
+if grep -R -q '^\[Autologin\]' /etc/sddm.conf /etc/sddm.conf.d 2>/dev/null; then
+  echo "NEBULA_SDDM_AUTOLOGIN=enabled"
+else
+  echo "NEBULA_SDDM_AUTOLOGIN=disabled"
+fi
 
 GREETER_PID=""
 for attempt in $(seq 1 25); do
@@ -29,6 +34,12 @@ else
   ps -eo pid,user,comm,args | grep -E '[s]ddm|[X]org|[p]lasma|[k]win' | tail -n 60
 fi
 
+echo "--- effective SDDM configuration ---"
+for CONF in /etc/sddm.conf /etc/sddm.conf.d/*.conf; do
+  [ -f "$CONF" ] || continue
+  echo "### $CONF"
+  cat "$CONF"
+done
 echo "--- user sessions ---"
 loginctl list-sessions --no-legend 2>&1
 echo "--- SDDM journal ---"
