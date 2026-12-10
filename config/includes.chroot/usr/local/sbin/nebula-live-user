@@ -29,8 +29,11 @@ for GROUP in sudo audio video plugdev netdev users render input; do
   fi
 done
 
-# The live session is a disposable prototype environment; SDDM performs
-# automatic login. Permit administrative commands in this live session.
+# Set a documented password for the disposable live-session account.
+# This account is only for the live ISO; the installed system gets its own user.
+printf '%s:%s\\n' "$USER_NAME" "nebula" | chpasswd
+
+# Permit administrative commands in this disposable live session.
 printf '%s ALL=(ALL:ALL) NOPASSWD:ALL\n' "$USER_NAME" > /etc/sudoers.d/nebula-live
 chmod 0440 /etc/sudoers.d/nebula-live
 visudo -cf /etc/sudoers.d/nebula-live >/dev/null

@@ -1,43 +1,39 @@
 #!/bin/sh
 set +e
 
-echo "===== NEBULA DESKTOP CHECK BEGIN ====="
+echo "===== NEBULA LOGIN CHECK BEGIN ====="
 echo "NEBULA live user check: $(getent passwd nebula || echo missing)"
+echo "NEBULA_LOGIN_USER=nebula"
 
-# Plasma may run on either X11 or Wayland. Detect both window managers.
-READY=0
+# Wait for the graphical SDDM greeter, not a bypassed desktop autologin.
+GREETER_PID=""
 for attempt in $(seq 1 25); do
-  PLASMA_SHELL="$(pgrep -u nebula -x plasmashell 2>/dev/null)"
-  KWIN_X11="$(pgrep -u nebula -x kwin_x11 2>/dev/null)"
-  KWIN_WAYLAND="$(pgrep -u nebula -x kwin_wayland 2>/dev/null)"
-  if [ -n "$PLASMA_SHELL" ] && { [ -n "$KWIN_X11" ] || [ -n "$KWIN_WAYLAND" ]; }; then
-    READY=1
+  GREETER_PID="$(pgrep -f '[s]ddm-greeter' 2>/dev/null | head -n 1)"
+  if [ -n "$GREETER_PID" ]; then
     break
   fi
   sleep 2
 done
 
-if [ "$READY" -eq 1 ]; then
-  echo "NEBULA_PLASMA_SESSION_OK"
-  echo "--- Plasma shell ---"
-  ps -o pid,user,comm,args -p "$PLASMA_SHELL" 2>&1
-  if [ -n "$KWIN_X11" ]; then
-    echo "NEBULA_DISPLAY_SERVER=X11"
-    ps -o pid,user,comm,args -p "$KWIN_X11" 2>&1
+if [ -n "$GREETER_PID" ]; then
+  echo "NEBULA_SDDM_GREETER_READY"
+  if grep -R -q '^Current=nebula$' /etc/sddm.conf /etc/sddm.conf.d 2>/dev/null; then
+    echo "NEBULA_SDDM_THEME=nebula"
   else
-    echo "NEBULA_DISPLAY_SERVER=Wayland"
-    ps -o pid,user,comm,args -p "$KWIN_WAYLAND" 2>&1
+    echo "NEBULA_SDDM_THEME_CONFIG_MISSING"
   fi
+  echo "--- SDDM greeter process ---"
+  ps -o pid,user,comm,args -p "$GREETER_PID" 2>&1
 else
-  echo "NEBULA_PLASMA_SESSION_NOT_READY"
-  echo "--- desktop processes ---"
+  echo "NEBULA_SDDM_GREETER_NOT_READY"
+  echo "--- graphical processes ---"
   ps -eo pid,user,comm,args | grep -E '[s]ddm|[X]org|[p]lasma|[k]win' | tail -n 60
 fi
 
-echo "--- user session ---"
+echo "--- user sessions ---"
 loginctl list-sessions --no-legend 2>&1
-echo "--- SDDM journal (last 3 minutes) ---"
-journalctl -b -u sddm.service --since "-3 min" --no-pager -o short-monotonic 2>&1 | tail -n 100
+echo "--- SDDM journal ---"
+journalctl -b -u sddm.service --since "-3 min" --no-pager -o short-monotonic 2>&1 | tail -n 120
 echo "--- live user service ---"
 journalctl -b -u nebula-live-user.service --no-pager -o short-monotonic 2>&1 | tail -n 40
-echo "===== NEBULA DESKTOP CHECK END ====="
+echo "===== NEBULA LOGIN CHECK END ====="
