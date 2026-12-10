@@ -1,5 +1,5 @@
 [Unit]
-Description=DG OS NEBULA temporary SDDM diagnostics
+Description=DG OS NEBULA desktop boot verification
 After=sddm.service
 Wants=sddm.service
 
@@ -8,7 +8,7 @@ Type=oneshot
 ExecStart=/usr/local/sbin/nebula-sddm-diagnostics
 StandardOutput=journal+console
 StandardError=journal+console
-TimeoutStartSec=180
+TimeoutStartSec=75
 
 [Install]
 WantedBy=graphical.target
