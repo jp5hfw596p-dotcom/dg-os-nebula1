@@ -19,41 +19,6 @@ Rectangle {
         color: "#55030a1b"
     }
 
-    Column {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: parent.height * 0.075
-        spacing: 5
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "DG OS"
-            color: "#eaf5ff"
-            font.pixelSize: 30
-            font.letterSpacing: 10
-        }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "NEBULA"
-            color: "#b8dfff"
-            font.pixelSize: 72
-            font.letterSpacing: 8
-        }
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 300
-            height: 2
-            color: "#35aaff"
-        }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "A NEW UNIVERSE OF COMPUTING"
-            color: "#c5dcff"
-            font.pixelSize: 15
-            font.letterSpacing: 3
-        }
-    }
-
     Rectangle {
         id: panel
         width: Math.min(470, root.width * 0.88)
