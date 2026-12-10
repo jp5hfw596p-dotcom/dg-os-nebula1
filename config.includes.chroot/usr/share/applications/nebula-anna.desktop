@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ANNA – NEBULA AI
+GenericName=System Assistant
+Comment=Local NEBULA system assistant prototype
+Exec=/usr/local/bin/nebula-anna
+Icon=dg-os-nebula
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true
