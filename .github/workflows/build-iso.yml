@@ -175,13 +175,15 @@ jobs:
             MONITOR="vm-test/${MODE}.monitor"
             SCREEN="vm-test/${MODE}-screen.ppm"
             DEBUG="vm-test/${MODE}-qemu-debug.log"
+            VNC_DISPLAY=1
+            [ "$MODE" = "UEFI" ] && VNC_DISPLAY=2
             rm -f "$LOG" "$MONITOR" "$SCREEN" "$DEBUG"
             STATUS=0
             timeout --signal=TERM 420s qemu-system-x86_64 \
               -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga virtio \
               -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
               -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d \
-              -display vnc=127.0.0.1:1 -serial "file:$LOG" \
+              -display "vnc=127.0.0.1:${VNC_DISPLAY}" -serial "file:$LOG" \
               -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
               -no-reboot -d guest_errors,cpu_reset -D "$DEBUG" "$@" &
             QEMU_PID=$!
