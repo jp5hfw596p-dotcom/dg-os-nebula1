@@ -49,5 +49,5 @@ plugin=org.kde.plasma.folder
 wallpaperplugin=org.kde.image
 
 [Containments][2][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/backgrounds/dg-os-nebula.jpg
+Image=file:///usr/share/backgrounds/dg-os-nebula.svg
 FillMode=2
