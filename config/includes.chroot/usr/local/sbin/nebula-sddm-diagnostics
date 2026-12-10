@@ -1,38 +1,34 @@
 #!/bin/sh
 set +e
-sleep 100
-echo "===== NEBULA SDDM DIAGNOSTICS BEGIN ====="
-echo "--- effective config ---"
-cat /etc/sddm.conf
-echo "--- live user ---"
-getent passwd nebula
-id nebula
-echo "--- theme files ---"
-find /usr/share/sddm/themes -maxdepth 2 -type f -printf '%M %u:%g %p\\n' 2>&1
-echo "--- processes ---"
-ps -efww | grep -E '[s]ddm|[X]org|[p]lasma|[k]start|[d]bus'
-echo "--- user sessions ---"
-loginctl list-sessions --no-legend 2>&1
-echo "--- Plasma process check ---"
-PLASMA_SHELL="$(pgrep -a -u nebula -x plasmashell 2>&1)"
-KWINDOW="$(pgrep -a -u nebula -f 'kwin_wayland|kwin_x11' 2>&1)"
-echo "$PLASMA_SHELL"
-echo "$KWINDOW"
-if [ -n "$PLASMA_SHELL" ] && [ -n "$KWINDOW" ]; then
+
+echo "===== NEBULA DESKTOP CHECK BEGIN ====="
+echo "NEBULA live user check: $(getent passwd nebula || echo missing)"
+
+# Give SDDM and Plasma time to finish starting, but never block boot for minutes.
+READY=0
+for attempt in $(seq 1 60); do
+  PLASMA_SHELL="$(pgrep -u nebula -x plasmashell 2>/dev/null)"
+  KWIN="$(pgrep -u nebula -x kwin_x11 2>/dev/null)"
+  if [ -n "$PLASMA_SHELL" ] && [ -n "$KWIN" ]; then
+    READY=1
+    break
+  fi
+  sleep 2
+done
+
+if [ "$READY" -eq 1 ]; then
   echo "NEBULA_PLASMA_SESSION_OK"
+  ps -o pid,user,comm,args -p "$PLASMA_SHELL","$KWIN" 2>&1
 else
   echo "NEBULA_PLASMA_SESSION_NOT_READY"
+  echo "--- desktop processes ---"
+  ps -eo pid,user,comm,args | grep -E '[s]ddm|[X]org|[p]lasma|[k]win' | tail -n 60
 fi
-echo "--- user systemd unit state ---"
-runuser -u nebula -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus systemctl --user --no-pager --full status plasma-workspace.target plasma-plasmashell.service plasma-ksmserver.service plasma-polkit-agent.service 2>&1
-echo "--- user journal ---"
-runuser -u nebula -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus journalctl --user -b --no-pager -o short-monotonic 2>&1 | tail -n 250
-echo "--- session environment ---"
-tr '\\0' '\\n' < /proc/$(pgrep -u nebula -f '/usr/bin/startplasma-wayland' | head -n 1)/environ 2>/dev/null | grep -E '^(HOME|USER|SHELL|XDG|WAYLAND|DBUS|DISPLAY|QT|KDE)' || true
-echo "--- SDDM journal ---"
-journalctl -b -u sddm.service --no-pager -o short-monotonic 2>&1
-echo "--- live user service journal ---"
-journalctl -b -u nebula-live-user.service --no-pager -o short-monotonic 2>&1
-echo "--- relevant boot journal ---"
-journalctl -b --no-pager -o cat 2>&1 | grep -Ei 'sddm|greeter|qml|qtquick|theme|nebula|plasma|kwin' | tail -n 350
-echo "===== NEBULA SDDM DIAGNOSTICS END ====="
+
+echo "--- user session ---"
+loginctl list-sessions --no-legend 2>&1
+echo "--- SDDM journal (last 3 minutes) ---"
+journalctl -b -u sddm.service --since "-3 min" --no-pager -o short-monotonic 2>&1 | tail -n 100
+echo "--- live user service ---"
+journalctl -b -u nebula-live-user.service --no-pager -o short-monotonic 2>&1 | tail -n 40
+echo "===== NEBULA DESKTOP CHECK END ====="
