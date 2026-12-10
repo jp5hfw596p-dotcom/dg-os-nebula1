@@ -52,13 +52,14 @@ grep -q '^Current=nebula$' /etc/sddm.conf
 grep -q '^ThemeDir=/usr/share/sddm/themes$' /etc/sddm.conf
 
 # Use Plasma X11 as the compatibility baseline for the live session.
+# SDDM must show its greeter; do not configure automatic login.
 test -s /usr/share/xsessions/plasmax11.desktop
 test -x /usr/bin/startplasma-x11
 test -x /usr/bin/Xorg
-AUTOLOGIN_CONF=/etc/sddm.conf.d/99-nebula-theme.conf
-test -s "$AUTOLOGIN_CONF"
-grep -q '^User=nebula$' "$AUTOLOGIN_CONF"
-grep -q '^Session=plasmax11.desktop$' "$AUTOLOGIN_CONF"
+if grep -R -q '^\[Autologin\]' /etc/sddm.conf /etc/sddm.conf.d 2>/dev/null; then
+  echo "Automatic login is enabled; NEBULA must display the SDDM login screen."
+  exit 1
+fi
 
 # Install the branded Plasma desktop layout for the first live-user session.
 SKEL_DESKTOP=/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
@@ -130,4 +131,4 @@ mkdir -p /etc/systemd/system/graphical.target.wants
 ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
 test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
 
-echo "DG OS NEBULA verified: custom SDDM theme, Plasma X11 autologin and branded wallpaper configured."
+echo "DG OS NEBULA verified: custom SDDM login screen, Plasma X11 session and branded wallpaper configured."
