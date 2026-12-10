@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="180" viewBox="0 0 520 180">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#36e4ff"/><stop offset=".55" stop-color="#8b78ff"/><stop offset="1" stop-color="#d17cff"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="520" height="180" rx="24" fill="#11152b"/>
+<g filter="url(#glow)" transform="translate(30 20)"><circle cx="70" cy="70" r="52" fill="none" stroke="url(#g)" stroke-width="5"/><ellipse cx="70" cy="70" rx="58" ry="22" transform="rotate(-32 70 70)" fill="none" stroke="url(#g)" stroke-width="3"/><circle cx="70" cy="70" r="8" fill="#eafaff"/></g>
+<text x="155" y="91" font-family="DejaVu Sans, sans-serif" font-size="46" font-weight="700" fill="#f3f6ff">DG OS</text><text x="155" y="135" font-family="DejaVu Sans, sans-serif" font-size="34" letter-spacing="8" fill="url(#g)">NEBULA</text></svg>
