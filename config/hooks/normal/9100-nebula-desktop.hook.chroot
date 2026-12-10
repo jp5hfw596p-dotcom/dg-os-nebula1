@@ -40,7 +40,7 @@ if [ ! -x /usr/bin/sddm-greeter ] && [ -x /usr/lib/x86_64-linux-gnu/sddm/sddm-gr
 fi
 test -x /usr/bin/sddm-greeter
 
-# Verify the custom NEBULA SDDM theme and keep it as the only installed theme.
+# Keep only the custom DG OS NEBULA SDDM theme.
 THEME_DIR=/usr/share/sddm/themes
 NEBULA_THEME_DIR="$THEME_DIR/nebula"
 test -s "$NEBULA_THEME_DIR/metadata.desktop"
@@ -80,19 +80,19 @@ test -s "$SKEL_DESKTOP"
 grep -q 'plugin=org.kde.panel' "$SKEL_DESKTOP"
 grep -q 'plugin=org.kde.plasma.kickoff' "$SKEL_DESKTOP"
 grep -q 'icon=dg-os-nebula' "$SKEL_DESKTOP"
+grep -q 'Image=file:///usr/share/backgrounds/dg-os-nebula.svg' "$SKEL_DESKTOP"
 test -s /usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
 
-# Verify the branded wallpaper and its startup hook.
+# Verify the official cosmic wallpaper and all four original NEBULA themes.
 test -s /usr/share/backgrounds/dg-os-nebula.svg
 test -x /usr/bin/plasma-apply-wallpaperimage
 test -s /usr/local/bin/nebula-set-wallpaper
 test -s /etc/xdg/autostart/nebula-wallpaper.desktop
 chmod 0755 /usr/local/bin/nebula-set-wallpaper
 
-# Verify the NEBULA theme chooser, color schemes and bundled backgrounds.
 dpkg-query -W -f='${db:Status-Status}' kdialog | grep -qx installed
 test -x /usr/bin/kdialog
 test -x /usr/bin/plasma-apply-colorscheme
@@ -102,10 +102,17 @@ test -s /usr/share/applications/nebula-theme-settings.desktop
 for THEME in Original Dark Purple Light; do
   test -s "/usr/share/color-schemes/NEBULA-${THEME}.colors"
 done
-for THEME in original dark purple light; do
-  test -s "/usr/share/backgrounds/nebula-${THEME}.svg"
+for WALLPAPER in dg-os-nebula nebula-dark nebula-purple nebula-light; do
+  test -s "/usr/share/backgrounds/${WALLPAPER}.svg"
 done
 chmod 0755 /usr/local/bin/nebula-theme-settings
+
+# Remove stock Plasma color schemes so only the four DG OS NEBULA schemes remain.
+COLOR_DIR=/usr/share/color-schemes
+find "$COLOR_DIR" -maxdepth 1 -type f -name '*.colors' ! -name 'NEBULA-Original.colors' ! -name 'NEBULA-Dark.colors' ! -name 'NEBULA-Purple.colors' ! -name 'NEBULA-Light.colors' -delete
+for THEME in Original Dark Purple Light; do
+  test -s "$COLOR_DIR/NEBULA-${THEME}.colors"
+done
 
 # Ensure SDDM is the display manager and the system boots graphically.
 SDDM_UNIT=""
@@ -144,4 +151,4 @@ mkdir -p /etc/systemd/system/graphical.target.wants
 ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
 test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
 
-echo "DG OS NEBULA verified: custom Calamares branding, SDDM login screen, Plasma X11 session and branded desktop configured."
+echo "DG OS NEBULA verified: custom Calamares branding, SDDM login screen, four NEBULA desktop themes and cosmic default wallpaper configured."
