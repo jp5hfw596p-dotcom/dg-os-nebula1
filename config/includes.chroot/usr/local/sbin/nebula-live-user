@@ -26,4 +26,24 @@ printf '%s ALL=(ALL:ALL) NOPASSWD:ALL\n' "$USER_NAME" > /etc/sudoers.d/nebula-li
 chmod 0440 /etc/sudoers.d/nebula-live
 visudo -cf /etc/sudoers.d/nebula-live >/dev/null
 
+# live-config's desktop setup can add an SDDM autologin drop-in. Remove
+# every Autologin section after live-config has finished and before SDDM starts.
+for CONF in /etc/sddm.conf /etc/sddm.conf.d/*.conf; do
+  [ -f "$CONF" ] || continue
+  TMP="$(mktemp)"
+  awk '
+    /^[[:space:]]*\[Autologin\][[:space:]]*$/ { skip=1; next }
+    /^[[:space:]]*\[/ { skip=0 }
+    !skip { print }
+  ' "$CONF" > "$TMP"
+  cat "$TMP" > "$CONF"
+  rm -f "$TMP"
+done
+find /etc/sddm.conf.d -maxdepth 1 -type f -iname '*autologin*' -delete 2>/dev/null || true
+if grep -R -q '^\[Autologin\]' /etc/sddm.conf /etc/sddm.conf.d 2>/dev/null; then
+  echo "NEBULA ERROR: SDDM autologin section remains enabled."
+  exit 1
+fi
+
 echo "NEBULA live user is ready: $USER_NAME"
+echo "NEBULA_SDDM_AUTOLOGIN=disabled"
