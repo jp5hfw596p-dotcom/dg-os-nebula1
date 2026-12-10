@@ -33,7 +33,7 @@ jobs:
             syslinux-common syslinux-utils isolinux \
             grub-pc-bin grub-efi-amd64-bin grub-efi-ia32-bin \
             mtools dosfstools rsync ca-certificates \
-            firmware-linux-free qemu-system-x86 ovmf socat librsvg2-bin fonts-dejavu-core
+            firmware-linux-free qemu-system-x86 ovmf socat librsvg2-bin fonts-dejavu-core tesseract-ocr
 
       - name: Check out source
         uses: actions/checkout@v4
@@ -197,21 +197,37 @@ jobs:
               printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR" || true
               sleep 180
               printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
-              # The NEBULA theme pre-fills the live username and focuses that field.
-              # Tab to the password field, enter the live-session password, and submit.
-              printf 'sendkey tab\n' | socat - "UNIX-CONNECT:$MONITOR" || true
-              # Send the password as one QEMU key sequence to avoid dropped keystrokes.
-              printf 'sendkey n-e-b-u-l-a\n' | socat - "UNIX-CONNECT:$MONITOR" || true
-              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR" || true
+              # The NEBULA theme pre-fills the username. Tab moves focus to the password field.
+              printf 'sendkey tab\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 1
+              # QEMU sendkey treats hyphen-separated keys as a simultaneous chord, NOT a string.
+              # Type each password character separately so PAM receives "nebula" in order.
+              for KEY in n e b u l a; do
+                printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                sleep 0.35
+              done
+              sleep 1
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
               # Allow authentication and Plasma X11 to finish starting.
               sleep 90
               DESKTOP_SCREEN="vm-test/${MODE}-desktop-screen.ppm"
-              printf 'screendump %s\n' "$DESKTOP_SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
-              if [ -s "$DESKTOP_SCREEN" ]; then
-                echo "NEBULA_DESKTOP_LOGIN_TEST=${MODE}_SCREEN_CAPTURED"
-              else
-                echo "NEBULA_DESKTOP_LOGIN_TEST=${MODE}_SCREEN_MISSING"
+              printf 'screendump %s\n' "$DESKTOP_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
+              test -s "$DESKTOP_SCREEN"
+              # OCR must confirm that this is the desktop, not merely another login-screen capture.
+              tesseract "$DESKTOP_SCREEN" "vm-test/${MODE}-desktop-ocr" 2>/dev/null
+              OCR_TEXT="vm-test/${MODE}-desktop-ocr.txt"
+              if grep -Eiq 'Prihl[aá]senie|Heslo|Pou[zž][ií]vate[lľ]' "$OCR_TEXT"; then
+                echo "$MODE remained on the SDDM login screen after the login attempt."
+                cat "$OCR_TEXT"
+                return 1
               fi
+              if ! grep -Eiq 'NEBULA|DG OS|Activities|Aplik[aá]cie' "$OCR_TEXT"; then
+                echo "$MODE desktop screenshot did not contain expected NEBULA/desktop text."
+                cat "$OCR_TEXT"
+                return 1
+              fi
+              echo "NEBULA_DESKTOP_LOGIN_TEST=${MODE}_PASSED"
+              cat "$OCR_TEXT"
             else
               echo "$MODE QEMU monitor socket did not appear."
             fi
