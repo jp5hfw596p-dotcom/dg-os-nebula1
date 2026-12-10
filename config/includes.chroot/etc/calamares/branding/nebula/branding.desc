@@ -1,0 +1,30 @@
+# DG OS NEBULA installer branding
+---
+componentName: DG OS NEBULA
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1040px,680px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+strings:
+  productName: DG OS NEBULA
+  shortProductName: NEBULA
+  version: "2.0"
+  bootloaderEntryName: DG OS NEBULA
+  productUrl: "https://github.com/jp5hfw596p-dotcom/dg-os-nebula1"
+  supportUrl: "https://github.com/jp5hfw596p-dotcom/dg-os-nebula1/issues"
+images:
+  productIcon: "nebula-logo.svg"
+  productLogo: "nebula-logo.svg"
+  productWelcome: "nebula-welcome.svg"
+  productWallpaper: "nebula-wallpaper.svg"
+style:
+  sidebarBackground: "#11152B"
+  sidebarText: "#DCE7FF"
+  sidebarTextSelect: "#FFFFFF"
+  sidebarTextHighlight: "#00D9FF"
+  sidebarBackgroundCurrent: "#25345A"
+slideshow: "show.qml"
+slideshowAPI: 2
