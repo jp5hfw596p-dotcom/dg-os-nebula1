@@ -1,5 +1,5 @@
 #!/bin/sh
-set -eu
+set -eux
 
 # Verify required desktop, display manager, installer and networking packages.
 for PACKAGE in xserver-xorg plasma-desktop plasma-workspace sddm dolphin konsole network-manager calamares calamares-settings-debian; do
