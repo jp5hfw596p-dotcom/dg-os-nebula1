@@ -60,6 +60,17 @@ test -s "$AUTOLOGIN_CONF"
 grep -q '^User=nebula$' "$AUTOLOGIN_CONF"
 grep -q '^Session=plasmax11.desktop$' "$AUTOLOGIN_CONF"
 
+# Install the branded Plasma desktop layout for the first live-user session.
+SKEL_DESKTOP=/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
+test -s "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.panel' "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.plasma.kickoff' "$SKEL_DESKTOP"
+grep -q 'icon=dg-os-nebula' "$SKEL_DESKTOP"
+test -s /usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+
 # Install the branded wallpaper and apply it after Plasma starts.
 test -s /usr/share/backgrounds/dg-os-nebula.svg
 test -x /usr/bin/plasma-apply-wallpaperimage
