@@ -141,3 +141,5 @@ test -s /usr/share/nebula-anna/index.html
 test -s /usr/share/applications/nebula-anna.desktop
 chmod 0755 /usr/local/bin/nebula-anna
 chmod 0644 /usr/local/lib/nebula-anna/server.py
+python3 -m py_compile /usr/local/lib/nebula-anna/server.py
+rm -rf /usr/local/lib/nebula-anna/__pycache__
