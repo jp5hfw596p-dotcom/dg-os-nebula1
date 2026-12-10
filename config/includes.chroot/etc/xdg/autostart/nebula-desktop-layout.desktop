@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=DG OS NEBULA Desktop Layout
+Comment=Apply the complete DG OS NEBULA desktop layout
+Exec=/usr/local/bin/nebula-configure-desktop
+Terminal=false
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+X-KDE-autostart-after=plasma-desktop

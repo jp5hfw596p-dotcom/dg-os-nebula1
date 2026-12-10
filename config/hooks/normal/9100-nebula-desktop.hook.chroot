@@ -86,8 +86,14 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
 
-# Verify the official cosmic wallpaper and all four original NEBULA themes.
+# Verify the official cosmic wallpaper, complete Plasma layout and NEBULA desktop theme.
 test -s /usr/share/backgrounds/dg-os-nebula.svg
+test -x /usr/local/bin/nebula-configure-desktop
+test -s /etc/xdg/autostart/nebula-desktop-layout.desktop
+test -s /usr/share/dg-os-nebula/plasma-layout.js
+test -s /usr/share/plasma/desktoptheme/org.kde.nebula/metadata.json
+test -s /usr/share/plasma/desktoptheme/org.kde.nebula/widgets/panel-background.svg
+command -v qdbus6 >/dev/null 2>&1
 test -x /usr/bin/plasma-apply-wallpaperimage
 test -s /usr/local/bin/nebula-set-wallpaper
 test -s /etc/xdg/autostart/nebula-wallpaper.desktop
