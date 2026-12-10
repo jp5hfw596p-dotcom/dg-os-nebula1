@@ -17,6 +17,606 @@ test -x /usr/bin/calamares-install-debian
 test -s /usr/share/applications/calamares-install-debian.desktop
 test -s /etc/calamares/modules/bootloader.conf
 
+# Switch Calamares from Debian artwork to the native DG OS NEBULA brand.
+NEBULA_CALAMARES_BRAND=/etc/calamares/branding/nebula
+test -s "$NEBULA_CALAMARES_BRAND/branding.desc"
+test -s "$NEBULA_CALAMARES_BRAND/stylesheet.qss"
+test -s "$NEBULA_CALAMARES_BRAND/nebula-logo.svg"
+test -s "$NEBULA_CALAMARES_BRAND/nebula-welcome.svg"
+test -s "$NEBULA_CALAMARES_BRAND/nebula-wallpaper.svg"
+test -s "$NEBULA_CALAMARES_BRAND/show.qml"
+grep -q '^branding:[[:space:]]*debian
+# Debian Trixie provides the Qt 6 SDDM greeter under this executable name.
+if [ -x /usr/bin/sddm-greeter-qt6 ]; then
+  ln -sfn sddm-greeter-qt6 /usr/bin/sddm-greeter
+fi
+if [ ! -x /usr/bin/sddm-greeter ] && [ -x /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter ]; then
+  ln -sfn /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter /usr/bin/sddm-greeter
+fi
+test -x /usr/bin/sddm-greeter
+
+# Verify the custom NEBULA SDDM theme and keep it as the only installed theme.
+THEME_DIR=/usr/share/sddm/themes
+NEBULA_THEME_DIR="$THEME_DIR/nebula"
+test -s "$NEBULA_THEME_DIR/metadata.desktop"
+test -s "$NEBULA_THEME_DIR/Main.qml"
+test -s "$NEBULA_THEME_DIR/background.svg"
+find "$THEME_DIR" -mindepth 1 -maxdepth 1 ! -name nebula -exec rm -rf -- {} +
+test -d "$NEBULA_THEME_DIR"
+THEME_COUNT=0
+for ENTRY in "$THEME_DIR"/*; do
+  [ -e "$ENTRY" ] || continue
+  THEME_COUNT=$((THEME_COUNT + 1))
+done
+test "$THEME_COUNT" -eq 1
+rm -rf /usr/share/sddm/themes-original-backup
+
+# Set the custom NEBULA theme as the authoritative SDDM configuration.
+cat > /etc/sddm.conf <<'SDDM_EOF'
+[Theme]
+Current=nebula
+ThemeDir=/usr/share/sddm/themes
+SDDM_EOF
+grep -q '^Current=nebula$' /etc/sddm.conf
+grep -q '^ThemeDir=/usr/share/sddm/themes$' /etc/sddm.conf
+
+# Use Plasma X11 as the compatibility baseline for the live session.
+# SDDM must show its greeter; do not configure automatic login.
+test -s /usr/share/xsessions/plasmax11.desktop
+test -x /usr/bin/startplasma-x11
+test -x /usr/bin/Xorg
+if grep -R -q '^\[Autologin\]' /etc/sddm.conf /etc/sddm.conf.d 2>/dev/null; then
+  echo "Automatic login is enabled; NEBULA must display the SDDM login screen."
+  exit 1
+fi
+
+# Install the branded Plasma desktop layout for the first live-user session.
+SKEL_DESKTOP=/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
+test -s "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.panel' "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.plasma.kickoff' "$SKEL_DESKTOP"
+grep -q 'icon=dg-os-nebula' "$SKEL_DESKTOP"
+test -s /usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+
+# Install the branded wallpaper and apply it after Plasma starts.
+test -s /usr/share/backgrounds/dg-os-nebula.svg
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-set-wallpaper
+test -s /etc/xdg/autostart/nebula-wallpaper.desktop
+chmod 0755 /usr/local/bin/nebula-set-wallpaper
+
+# Verify the NEBULA theme chooser, color schemes and bundled backgrounds.
+dpkg-query -W -f='${db:Status-Status}' kdialog | grep -qx installed
+test -x /usr/bin/kdialog
+test -x /usr/bin/plasma-apply-colorscheme
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-theme-settings
+test -s /usr/share/applications/nebula-theme-settings.desktop
+for THEME in Original Dark Purple Light; do
+  test -s "/usr/share/color-schemes/NEBULA-${THEME}.colors"
+done
+for THEME in original dark purple light; do
+  test -s "/usr/share/backgrounds/nebula-${THEME}.svg"
+done
+chmod 0755 /usr/local/bin/nebula-theme-settings
+
+# Ensure SDDM is the display manager and the system boots graphically.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+GRAPHICAL_TARGET=""
+for UNIT in /lib/systemd/system/graphical.target /usr/lib/systemd/system/graphical.target; do
+  if [ -e "$UNIT" ]; then GRAPHICAL_TARGET="$UNIT"; break; fi
+done
+test -n "$GRAPHICAL_TARGET"
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+
+# Create the live user after live-config and before SDDM starts.
+LIVE_USER_SCRIPT=/usr/local/sbin/nebula-live-user
+LIVE_USER_UNIT=/etc/systemd/system/nebula-live-user.service
+test -s "$LIVE_USER_SCRIPT"
+test -s "$LIVE_USER_UNIT"
+chmod 0755 "$LIVE_USER_SCRIPT"
+mkdir -p /etc/systemd/system/sddm.service.wants
+ln -sfn ../nebula-live-user.service /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+test -L /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+
+# Fast, bounded runtime diagnostics for the QEMU boot test.
+DIAG_SCRIPT=/usr/local/sbin/nebula-sddm-diagnostics
+DIAG_UNIT=/etc/systemd/system/nebula-sddm-diagnostics.service
+test -s "$DIAG_SCRIPT"
+test -s "$DIAG_UNIT"
+chmod 0755 "$DIAG_SCRIPT"
+mkdir -p /etc/systemd/system/graphical.target.wants
+ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
+test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
+
+echo "DG OS NEBULA verified: custom SDDM login screen, Plasma X11 session and branded wallpaper configured."
+ /etc/calamares/settings.conf
+sed -i 's/^branding:[[:space:]]*debian$/branding: nebula/' /etc/calamares/settings.conf
+grep -q '^branding:[[:space:]]*nebula
+# Debian Trixie provides the Qt 6 SDDM greeter under this executable name.
+if [ -x /usr/bin/sddm-greeter-qt6 ]; then
+  ln -sfn sddm-greeter-qt6 /usr/bin/sddm-greeter
+fi
+if [ ! -x /usr/bin/sddm-greeter ] && [ -x /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter ]; then
+  ln -sfn /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter /usr/bin/sddm-greeter
+fi
+test -x /usr/bin/sddm-greeter
+
+# Verify the custom NEBULA SDDM theme and keep it as the only installed theme.
+THEME_DIR=/usr/share/sddm/themes
+NEBULA_THEME_DIR="$THEME_DIR/nebula"
+test -s "$NEBULA_THEME_DIR/metadata.desktop"
+test -s "$NEBULA_THEME_DIR/Main.qml"
+test -s "$NEBULA_THEME_DIR/background.svg"
+find "$THEME_DIR" -mindepth 1 -maxdepth 1 ! -name nebula -exec rm -rf -- {} +
+test -d "$NEBULA_THEME_DIR"
+THEME_COUNT=0
+for ENTRY in "$THEME_DIR"/*; do
+  [ -e "$ENTRY" ] || continue
+  THEME_COUNT=$((THEME_COUNT + 1))
+done
+test "$THEME_COUNT" -eq 1
+rm -rf /usr/share/sddm/themes-original-backup
+
+# Set the custom NEBULA theme as the authoritative SDDM configuration.
+cat > /etc/sddm.conf <<'SDDM_EOF'
+[Theme]
+Current=nebula
+ThemeDir=/usr/share/sddm/themes
+SDDM_EOF
+grep -q '^Current=nebula$' /etc/sddm.conf
+grep -q '^ThemeDir=/usr/share/sddm/themes$' /etc/sddm.conf
+
+# Use Plasma X11 as the compatibility baseline for the live session.
+# SDDM must show its greeter; do not configure automatic login.
+test -s /usr/share/xsessions/plasmax11.desktop
+test -x /usr/bin/startplasma-x11
+test -x /usr/bin/Xorg
+if grep -R -q '^\[Autologin\]' /etc/sddm.conf /etc/sddm.conf.d 2>/dev/null; then
+  echo "Automatic login is enabled; NEBULA must display the SDDM login screen."
+  exit 1
+fi
+
+# Install the branded Plasma desktop layout for the first live-user session.
+SKEL_DESKTOP=/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
+test -s "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.panel' "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.plasma.kickoff' "$SKEL_DESKTOP"
+grep -q 'icon=dg-os-nebula' "$SKEL_DESKTOP"
+test -s /usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+
+# Install the branded wallpaper and apply it after Plasma starts.
+test -s /usr/share/backgrounds/dg-os-nebula.svg
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-set-wallpaper
+test -s /etc/xdg/autostart/nebula-wallpaper.desktop
+chmod 0755 /usr/local/bin/nebula-set-wallpaper
+
+# Verify the NEBULA theme chooser, color schemes and bundled backgrounds.
+dpkg-query -W -f='${db:Status-Status}' kdialog | grep -qx installed
+test -x /usr/bin/kdialog
+test -x /usr/bin/plasma-apply-colorscheme
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-theme-settings
+test -s /usr/share/applications/nebula-theme-settings.desktop
+for THEME in Original Dark Purple Light; do
+  test -s "/usr/share/color-schemes/NEBULA-${THEME}.colors"
+done
+for THEME in original dark purple light; do
+  test -s "/usr/share/backgrounds/nebula-${THEME}.svg"
+done
+chmod 0755 /usr/local/bin/nebula-theme-settings
+
+# Ensure SDDM is the display manager and the system boots graphically.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+GRAPHICAL_TARGET=""
+for UNIT in /lib/systemd/system/graphical.target /usr/lib/systemd/system/graphical.target; do
+  if [ -e "$UNIT" ]; then GRAPHICAL_TARGET="$UNIT"; break; fi
+done
+test -n "$GRAPHICAL_TARGET"
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+
+# Create the live user after live-config and before SDDM starts.
+LIVE_USER_SCRIPT=/usr/local/sbin/nebula-live-user
+LIVE_USER_UNIT=/etc/systemd/system/nebula-live-user.service
+test -s "$LIVE_USER_SCRIPT"
+test -s "$LIVE_USER_UNIT"
+chmod 0755 "$LIVE_USER_SCRIPT"
+mkdir -p /etc/systemd/system/sddm.service.wants
+ln -sfn ../nebula-live-user.service /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+test -L /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+
+# Fast, bounded runtime diagnostics for the QEMU boot test.
+DIAG_SCRIPT=/usr/local/sbin/nebula-sddm-diagnostics
+DIAG_UNIT=/etc/systemd/system/nebula-sddm-diagnostics.service
+test -s "$DIAG_SCRIPT"
+test -s "$DIAG_UNIT"
+chmod 0755 "$DIAG_SCRIPT"
+mkdir -p /etc/systemd/system/graphical.target.wants
+ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
+test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
+
+echo "DG OS NEBULA verified: custom SDDM login screen, Plasma X11 session and branded wallpaper configured."
+ /etc/calamares/settings.conf
+# Hide Debian's branded menu shortcut and expose the NEBULA installer entry.
+if [ -f /usr/share/applications/calamares-install-debian.desktop ]; then
+  grep -q '^Exec=calamares-install-debian
+# Debian Trixie provides the Qt 6 SDDM greeter under this executable name.
+if [ -x /usr/bin/sddm-greeter-qt6 ]; then
+  ln -sfn sddm-greeter-qt6 /usr/bin/sddm-greeter
+fi
+if [ ! -x /usr/bin/sddm-greeter ] && [ -x /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter ]; then
+  ln -sfn /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter /usr/bin/sddm-greeter
+fi
+test -x /usr/bin/sddm-greeter
+
+# Verify the custom NEBULA SDDM theme and keep it as the only installed theme.
+THEME_DIR=/usr/share/sddm/themes
+NEBULA_THEME_DIR="$THEME_DIR/nebula"
+test -s "$NEBULA_THEME_DIR/metadata.desktop"
+test -s "$NEBULA_THEME_DIR/Main.qml"
+test -s "$NEBULA_THEME_DIR/background.svg"
+find "$THEME_DIR" -mindepth 1 -maxdepth 1 ! -name nebula -exec rm -rf -- {} +
+test -d "$NEBULA_THEME_DIR"
+THEME_COUNT=0
+for ENTRY in "$THEME_DIR"/*; do
+  [ -e "$ENTRY" ] || continue
+  THEME_COUNT=$((THEME_COUNT + 1))
+done
+test "$THEME_COUNT" -eq 1
+rm -rf /usr/share/sddm/themes-original-backup
+
+# Set the custom NEBULA theme as the authoritative SDDM configuration.
+cat > /etc/sddm.conf <<'SDDM_EOF'
+[Theme]
+Current=nebula
+ThemeDir=/usr/share/sddm/themes
+SDDM_EOF
+grep -q '^Current=nebula$' /etc/sddm.conf
+grep -q '^ThemeDir=/usr/share/sddm/themes$' /etc/sddm.conf
+
+# Use Plasma X11 as the compatibility baseline for the live session.
+# SDDM must show its greeter; do not configure automatic login.
+test -s /usr/share/xsessions/plasmax11.desktop
+test -x /usr/bin/startplasma-x11
+test -x /usr/bin/Xorg
+if grep -R -q '^\[Autologin\]' /etc/sddm.conf /etc/sddm.conf.d 2>/dev/null; then
+  echo "Automatic login is enabled; NEBULA must display the SDDM login screen."
+  exit 1
+fi
+
+# Install the branded Plasma desktop layout for the first live-user session.
+SKEL_DESKTOP=/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
+test -s "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.panel' "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.plasma.kickoff' "$SKEL_DESKTOP"
+grep -q 'icon=dg-os-nebula' "$SKEL_DESKTOP"
+test -s /usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+
+# Install the branded wallpaper and apply it after Plasma starts.
+test -s /usr/share/backgrounds/dg-os-nebula.svg
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-set-wallpaper
+test -s /etc/xdg/autostart/nebula-wallpaper.desktop
+chmod 0755 /usr/local/bin/nebula-set-wallpaper
+
+# Verify the NEBULA theme chooser, color schemes and bundled backgrounds.
+dpkg-query -W -f='${db:Status-Status}' kdialog | grep -qx installed
+test -x /usr/bin/kdialog
+test -x /usr/bin/plasma-apply-colorscheme
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-theme-settings
+test -s /usr/share/applications/nebula-theme-settings.desktop
+for THEME in Original Dark Purple Light; do
+  test -s "/usr/share/color-schemes/NEBULA-${THEME}.colors"
+done
+for THEME in original dark purple light; do
+  test -s "/usr/share/backgrounds/nebula-${THEME}.svg"
+done
+chmod 0755 /usr/local/bin/nebula-theme-settings
+
+# Ensure SDDM is the display manager and the system boots graphically.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+GRAPHICAL_TARGET=""
+for UNIT in /lib/systemd/system/graphical.target /usr/lib/systemd/system/graphical.target; do
+  if [ -e "$UNIT" ]; then GRAPHICAL_TARGET="$UNIT"; break; fi
+done
+test -n "$GRAPHICAL_TARGET"
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+
+# Create the live user after live-config and before SDDM starts.
+LIVE_USER_SCRIPT=/usr/local/sbin/nebula-live-user
+LIVE_USER_UNIT=/etc/systemd/system/nebula-live-user.service
+test -s "$LIVE_USER_SCRIPT"
+test -s "$LIVE_USER_UNIT"
+chmod 0755 "$LIVE_USER_SCRIPT"
+mkdir -p /etc/systemd/system/sddm.service.wants
+ln -sfn ../nebula-live-user.service /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+test -L /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+
+# Fast, bounded runtime diagnostics for the QEMU boot test.
+DIAG_SCRIPT=/usr/local/sbin/nebula-sddm-diagnostics
+DIAG_UNIT=/etc/systemd/system/nebula-sddm-diagnostics.service
+test -s "$DIAG_SCRIPT"
+test -s "$DIAG_UNIT"
+chmod 0755 "$DIAG_SCRIPT"
+mkdir -p /etc/systemd/system/graphical.target.wants
+ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
+test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
+
+echo "DG OS NEBULA verified: custom SDDM login screen, Plasma X11 session and branded wallpaper configured."
+ /usr/share/applications/calamares-install-debian.desktop
+  printf '\nNoDisplay=true\n' >> /usr/share/applications/calamares-install-debian.desktop
+fi
+test -s /usr/share/applications/nebula-installer.desktop
+grep -q '^Name=Install DG OS NEBULA
+# Debian Trixie provides the Qt 6 SDDM greeter under this executable name.
+if [ -x /usr/bin/sddm-greeter-qt6 ]; then
+  ln -sfn sddm-greeter-qt6 /usr/bin/sddm-greeter
+fi
+if [ ! -x /usr/bin/sddm-greeter ] && [ -x /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter ]; then
+  ln -sfn /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter /usr/bin/sddm-greeter
+fi
+test -x /usr/bin/sddm-greeter
+
+# Verify the custom NEBULA SDDM theme and keep it as the only installed theme.
+THEME_DIR=/usr/share/sddm/themes
+NEBULA_THEME_DIR="$THEME_DIR/nebula"
+test -s "$NEBULA_THEME_DIR/metadata.desktop"
+test -s "$NEBULA_THEME_DIR/Main.qml"
+test -s "$NEBULA_THEME_DIR/background.svg"
+find "$THEME_DIR" -mindepth 1 -maxdepth 1 ! -name nebula -exec rm -rf -- {} +
+test -d "$NEBULA_THEME_DIR"
+THEME_COUNT=0
+for ENTRY in "$THEME_DIR"/*; do
+  [ -e "$ENTRY" ] || continue
+  THEME_COUNT=$((THEME_COUNT + 1))
+done
+test "$THEME_COUNT" -eq 1
+rm -rf /usr/share/sddm/themes-original-backup
+
+# Set the custom NEBULA theme as the authoritative SDDM configuration.
+cat > /etc/sddm.conf <<'SDDM_EOF'
+[Theme]
+Current=nebula
+ThemeDir=/usr/share/sddm/themes
+SDDM_EOF
+grep -q '^Current=nebula$' /etc/sddm.conf
+grep -q '^ThemeDir=/usr/share/sddm/themes$' /etc/sddm.conf
+
+# Use Plasma X11 as the compatibility baseline for the live session.
+# SDDM must show its greeter; do not configure automatic login.
+test -s /usr/share/xsessions/plasmax11.desktop
+test -x /usr/bin/startplasma-x11
+test -x /usr/bin/Xorg
+if grep -R -q '^\[Autologin\]' /etc/sddm.conf /etc/sddm.conf.d 2>/dev/null; then
+  echo "Automatic login is enabled; NEBULA must display the SDDM login screen."
+  exit 1
+fi
+
+# Install the branded Plasma desktop layout for the first live-user session.
+SKEL_DESKTOP=/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
+test -s "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.panel' "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.plasma.kickoff' "$SKEL_DESKTOP"
+grep -q 'icon=dg-os-nebula' "$SKEL_DESKTOP"
+test -s /usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+
+# Install the branded wallpaper and apply it after Plasma starts.
+test -s /usr/share/backgrounds/dg-os-nebula.svg
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-set-wallpaper
+test -s /etc/xdg/autostart/nebula-wallpaper.desktop
+chmod 0755 /usr/local/bin/nebula-set-wallpaper
+
+# Verify the NEBULA theme chooser, color schemes and bundled backgrounds.
+dpkg-query -W -f='${db:Status-Status}' kdialog | grep -qx installed
+test -x /usr/bin/kdialog
+test -x /usr/bin/plasma-apply-colorscheme
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-theme-settings
+test -s /usr/share/applications/nebula-theme-settings.desktop
+for THEME in Original Dark Purple Light; do
+  test -s "/usr/share/color-schemes/NEBULA-${THEME}.colors"
+done
+for THEME in original dark purple light; do
+  test -s "/usr/share/backgrounds/nebula-${THEME}.svg"
+done
+chmod 0755 /usr/local/bin/nebula-theme-settings
+
+# Ensure SDDM is the display manager and the system boots graphically.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+GRAPHICAL_TARGET=""
+for UNIT in /lib/systemd/system/graphical.target /usr/lib/systemd/system/graphical.target; do
+  if [ -e "$UNIT" ]; then GRAPHICAL_TARGET="$UNIT"; break; fi
+done
+test -n "$GRAPHICAL_TARGET"
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+
+# Create the live user after live-config and before SDDM starts.
+LIVE_USER_SCRIPT=/usr/local/sbin/nebula-live-user
+LIVE_USER_UNIT=/etc/systemd/system/nebula-live-user.service
+test -s "$LIVE_USER_SCRIPT"
+test -s "$LIVE_USER_UNIT"
+chmod 0755 "$LIVE_USER_SCRIPT"
+mkdir -p /etc/systemd/system/sddm.service.wants
+ln -sfn ../nebula-live-user.service /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+test -L /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+
+# Fast, bounded runtime diagnostics for the QEMU boot test.
+DIAG_SCRIPT=/usr/local/sbin/nebula-sddm-diagnostics
+DIAG_UNIT=/etc/systemd/system/nebula-sddm-diagnostics.service
+test -s "$DIAG_SCRIPT"
+test -s "$DIAG_UNIT"
+chmod 0755 "$DIAG_SCRIPT"
+mkdir -p /etc/systemd/system/graphical.target.wants
+ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
+test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
+
+echo "DG OS NEBULA verified: custom SDDM login screen, Plasma X11 session and branded wallpaper configured."
+ /usr/share/applications/nebula-installer.desktop
+grep -q '^Exec=calamares-install-debian
+# Debian Trixie provides the Qt 6 SDDM greeter under this executable name.
+if [ -x /usr/bin/sddm-greeter-qt6 ]; then
+  ln -sfn sddm-greeter-qt6 /usr/bin/sddm-greeter
+fi
+if [ ! -x /usr/bin/sddm-greeter ] && [ -x /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter ]; then
+  ln -sfn /usr/lib/x86_64-linux-gnu/sddm/sddm-greeter /usr/bin/sddm-greeter
+fi
+test -x /usr/bin/sddm-greeter
+
+# Verify the custom NEBULA SDDM theme and keep it as the only installed theme.
+THEME_DIR=/usr/share/sddm/themes
+NEBULA_THEME_DIR="$THEME_DIR/nebula"
+test -s "$NEBULA_THEME_DIR/metadata.desktop"
+test -s "$NEBULA_THEME_DIR/Main.qml"
+test -s "$NEBULA_THEME_DIR/background.svg"
+find "$THEME_DIR" -mindepth 1 -maxdepth 1 ! -name nebula -exec rm -rf -- {} +
+test -d "$NEBULA_THEME_DIR"
+THEME_COUNT=0
+for ENTRY in "$THEME_DIR"/*; do
+  [ -e "$ENTRY" ] || continue
+  THEME_COUNT=$((THEME_COUNT + 1))
+done
+test "$THEME_COUNT" -eq 1
+rm -rf /usr/share/sddm/themes-original-backup
+
+# Set the custom NEBULA theme as the authoritative SDDM configuration.
+cat > /etc/sddm.conf <<'SDDM_EOF'
+[Theme]
+Current=nebula
+ThemeDir=/usr/share/sddm/themes
+SDDM_EOF
+grep -q '^Current=nebula$' /etc/sddm.conf
+grep -q '^ThemeDir=/usr/share/sddm/themes$' /etc/sddm.conf
+
+# Use Plasma X11 as the compatibility baseline for the live session.
+# SDDM must show its greeter; do not configure automatic login.
+test -s /usr/share/xsessions/plasmax11.desktop
+test -x /usr/bin/startplasma-x11
+test -x /usr/bin/Xorg
+if grep -R -q '^\[Autologin\]' /etc/sddm.conf /etc/sddm.conf.d 2>/dev/null; then
+  echo "Automatic login is enabled; NEBULA must display the SDDM login screen."
+  exit 1
+fi
+
+# Install the branded Plasma desktop layout for the first live-user session.
+SKEL_DESKTOP=/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
+test -s "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.panel' "$SKEL_DESKTOP"
+grep -q 'plugin=org.kde.plasma.kickoff' "$SKEL_DESKTOP"
+grep -q 'icon=dg-os-nebula' "$SKEL_DESKTOP"
+test -s /usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+
+# Install the branded wallpaper and apply it after Plasma starts.
+test -s /usr/share/backgrounds/dg-os-nebula.svg
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-set-wallpaper
+test -s /etc/xdg/autostart/nebula-wallpaper.desktop
+chmod 0755 /usr/local/bin/nebula-set-wallpaper
+
+# Verify the NEBULA theme chooser, color schemes and bundled backgrounds.
+dpkg-query -W -f='${db:Status-Status}' kdialog | grep -qx installed
+test -x /usr/bin/kdialog
+test -x /usr/bin/plasma-apply-colorscheme
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-theme-settings
+test -s /usr/share/applications/nebula-theme-settings.desktop
+for THEME in Original Dark Purple Light; do
+  test -s "/usr/share/color-schemes/NEBULA-${THEME}.colors"
+done
+for THEME in original dark purple light; do
+  test -s "/usr/share/backgrounds/nebula-${THEME}.svg"
+done
+chmod 0755 /usr/local/bin/nebula-theme-settings
+
+# Ensure SDDM is the display manager and the system boots graphically.
+SDDM_UNIT=""
+for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
+  if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
+done
+test -n "$SDDM_UNIT"
+GRAPHICAL_TARGET=""
+for UNIT in /lib/systemd/system/graphical.target /usr/lib/systemd/system/graphical.target; do
+  if [ -e "$UNIT" ]; then GRAPHICAL_TARGET="$UNIT"; break; fi
+done
+test -n "$GRAPHICAL_TARGET"
+mkdir -p /etc/systemd/system
+ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
+ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
+test -L /etc/systemd/system/display-manager.service
+test -L /etc/systemd/system/default.target
+
+# Create the live user after live-config and before SDDM starts.
+LIVE_USER_SCRIPT=/usr/local/sbin/nebula-live-user
+LIVE_USER_UNIT=/etc/systemd/system/nebula-live-user.service
+test -s "$LIVE_USER_SCRIPT"
+test -s "$LIVE_USER_UNIT"
+chmod 0755 "$LIVE_USER_SCRIPT"
+mkdir -p /etc/systemd/system/sddm.service.wants
+ln -sfn ../nebula-live-user.service /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+test -L /etc/systemd/system/sddm.service.wants/nebula-live-user.service
+
+# Fast, bounded runtime diagnostics for the QEMU boot test.
+DIAG_SCRIPT=/usr/local/sbin/nebula-sddm-diagnostics
+DIAG_UNIT=/etc/systemd/system/nebula-sddm-diagnostics.service
+test -s "$DIAG_SCRIPT"
+test -s "$DIAG_UNIT"
+chmod 0755 "$DIAG_SCRIPT"
+mkdir -p /etc/systemd/system/graphical.target.wants
+ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
+test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
+
+echo "DG OS NEBULA verified: custom SDDM login screen, Plasma X11 session and branded wallpaper configured."
+ /usr/share/applications/nebula-installer.desktop
+
 # Debian Trixie provides the Qt 6 SDDM greeter under this executable name.
 if [ -x /usr/bin/sddm-greeter-qt6 ]; then
   ln -sfn sddm-greeter-qt6 /usr/bin/sddm-greeter
