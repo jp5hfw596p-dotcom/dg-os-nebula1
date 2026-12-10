@@ -2,6 +2,7 @@
 isolinux
 syslinux-common
 # DG OS NEBULA desktop packages
+python3
 xserver-xorg
 xserver-xorg-video-all
 plasma-desktop
