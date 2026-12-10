@@ -1,12 +1,13 @@
 #!/bin/sh
 set -eu
 
-WALLPAPER=/usr/share/backgrounds/dg-os-nebula.svg
+WALLPAPER=/usr/share/backgrounds/nebula-original.svg
 test -s "$WALLPAPER"
 
 # Wait until the Plasma desktop shell is ready before applying its wallpaper.
 for attempt in $(seq 1 30); do
   if pgrep -u "$(id -u)" -x plasmashell >/dev/null 2>&1; then
+    /usr/bin/plasma-apply-colorscheme NEBULA-Original
     exec /usr/bin/plasma-apply-wallpaperimage "$WALLPAPER"
   fi
   sleep 2
