@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+mkdir -p "$HOME/.local/share/nebula-anna/avatars" "$HOME/.config/nebula-anna"
+if ! pgrep -u "$(id -u)" -f '/usr/local/lib/nebula-anna/server.py' >/dev/null 2>&1; then
+  nohup /usr/bin/python3 /usr/local/lib/nebula-anna/server.py >/dev/null 2>&1 &
+  sleep 1
+fi
+exec /usr/bin/firefox-esr --new-window http://127.0.0.1:8765/
