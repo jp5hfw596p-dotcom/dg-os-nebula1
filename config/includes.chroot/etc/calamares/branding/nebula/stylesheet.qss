@@ -1,0 +1,46 @@
+/* DG OS NEBULA Calamares skin */
+QWidget {
+  background-color: #11152b;
+  color: #e7edff;
+  selection-background-color: #00bfe8;
+  selection-color: #07101f;
+}
+QMainWindow, QDialog {
+  background-color: #11152b;
+}
+QLabel {
+  color: #e7edff;
+}
+QPushButton {
+  background-color: #202b4b;
+  color: #f5f8ff;
+  border: 1px solid #347b9c;
+  border-radius: 8px;
+  padding: 8px 18px;
+}
+QPushButton:hover {
+  background-color: #29416b;
+  border-color: #00d9ff;
+}
+QPushButton:default {
+  background-color: #087f9d;
+  border: 1px solid #00d9ff;
+}
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QTextEdit, QPlainTextEdit {
+  background-color: #0c1226;
+  color: #f5f8ff;
+  border: 1px solid #34466d;
+  border-radius: 6px;
+  padding: 6px;
+}
+QProgressBar {
+  background-color: #0c1226;
+  color: #ffffff;
+  border: 1px solid #34466d;
+  border-radius: 5px;
+  text-align: center;
+}
+QProgressBar::chunk {
+  background-color: #00bfe8;
+  border-radius: 4px;
+}
