@@ -70,6 +70,9 @@ jobs:
           set -eu
           mkdir -p config/bootloaders/isolinux
           cp -a /usr/share/live/build/bootloaders/isolinux/. config/bootloaders/isolinux/
+          # Install the NEBULA splash image instead of the Debian logo.
+          test -s config/branding/nebula-splash.svg
+          rsvg-convert -w 640 -h 480 -o config/bootloaders/isolinux/splash.png config/branding/nebula-splash.svg
           rm -f config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32
           install -m 0644 /usr/lib/ISOLINUX/isolinux.bin config/bootloaders/isolinux/isolinux.bin
           install -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 config/bootloaders/isolinux/vesamenu.c32
@@ -77,20 +80,19 @@ jobs:
           find config/bootloaders/isolinux -type f -name '*.svgz' -delete
           test -s config/bootloaders/isolinux/isolinux.bin
           test -s config/bootloaders/isolinux/vesamenu.c32
-          # Replace user-visible Debian branding in BIOS boot menu templates.
+          # Replace user-visible Debian branding in BIOS and EFI boot templates, including symlinked templates.
           find -L config/bootloaders/isolinux -type f ! -name '*.bin' ! -name '*.c32' -exec sed --follow-symlinks -i \
             -e 's/Debian GNU\/Linux Live/DG OS NEBULA Live/g' \
-            -e 's/Debian GNU\/Linux/DG OS NEBULA/g' \
-            -e 's/Debian Live/NEBULA Live/g' \
-            -e 's/Debian/NEBULA/g' \\
+            -e 's/Debian GNU\/Linux[^[:cntrl:]]*/DG OS NEBULA/g' \
+            -e 's/Debian Live/DG OS NEBULA Live/g' \
+            -e 's/Debian/NEBULA/g' \
             -e 's/Built: .*/DG OS NEBULA v2.0/g' {} +
-          # Replace user-visible Debian branding in GRUB EFI menu templates.
           if [ -d config/bootloaders/grub-efi ]; then
             find -L config/bootloaders/grub-efi -type f ! -name '*.efi' -exec sed --follow-symlinks -i \
               -e 's/Debian GNU\/Linux Live/DG OS NEBULA Live/g' \
-              -e 's/Debian GNU\/Linux/DG OS NEBULA/g' \
-              -e 's/Debian Live/NEBULA Live/g' \
-              -e 's/Debian/NEBULA/g' \\
+              -e 's/Debian GNU\/Linux[^[:cntrl:]]*/DG OS NEBULA/g' \
+              -e 's/Debian Live/DG OS NEBULA Live/g' \
+              -e 's/Debian/NEBULA/g' \
               -e 's/Built: .*/DG OS NEBULA v2.0/g' {} +
           fi
           if find config/bootloaders/isolinux -type f -name '*.svg' -print -quit | grep -q .; then
@@ -106,7 +108,17 @@ jobs:
         run: |
           set -eu
           test -s config/includes.chroot/etc/sddm.conf.d/99-nebula-theme.conf
-          grep -q '^Current=nebula        run: |
+          grep -q '^Current=nebula$' config/includes.chroot/etc/sddm.conf.d/99-nebula-theme.conf
+          if grep -R -q '^\[Autologin\]' config/includes.chroot/etc/sddm.conf config/includes.chroot/etc/sddm.conf.d; then
+            echo "Automatic login is still enabled; the login screen would be skipped."
+            exit 1
+          fi
+          grep -q 'chpasswd' config/includes.chroot/usr/local/sbin/nebula-live-user
+          test -s config/includes.chroot/usr/share/sddm/themes/nebula/Main.qml
+          echo "NEBULA branded login is enabled; automatic login is disabled."
+
+      - name: Prepare and validate NEBULA desktop hook
+        run: |
           set -eu
           chmod 0755 config/hooks/normal/*.hook.chroot
           test -x config/hooks/normal/9100-nebula-desktop.hook.chroot
@@ -228,168 +240,6 @@ jobs:
             exit 1
           fi
           echo "BIOS and UEFI QEMU boot tests reached the DG OS NEBULA branded SDDM login screen."
-
-      - name: Upload QEMU diagnostic logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: nebula-qemu-diagnostics
-          path: vm-test/*
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Calculate checksum
-        id: iso
-        run: |
-          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
-          test -n "$ISO"
-          sha256sum "$ISO" | tee SHA256SUMS
-          echo "path=$ISO" >> "$GITHUB_OUTPUT"
-
-      - name: Upload ISO artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: dg-os-nebula-v2-iso
-          path: |
-            ${{ steps.iso.outputs.path }}
-            SHA256SUMS
-            ELTORITO.txt
-            build.log
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
- config/includes.chroot/etc/sddm.conf.d/99-nebula-theme.conf
-          if grep -R -q '^\\[Autologin\\]' config/includes.chroot/etc/sddm.conf config/includes.chroot/etc/sddm.conf.d; then
-            echo "Automatic login is still enabled; the login screen would be skipped."
-            exit 1
-          fi
-          grep -q 'chpasswd' config/includes.chroot/usr/local/sbin/nebula-live-user
-          test -s config/includes.chroot/usr/share/sddm/themes/nebula/Main.qml
-          echo "NEBULA branded login is enabled; automatic login is disabled."
-
-      - name: Prepare and validate NEBULA desktop hook
-        run: |
-          set -eu
-          chmod 0755 config/hooks/normal/*.hook.chroot
-          test -x config/hooks/normal/9100-nebula-desktop.hook.chroot
-          echo "NEBULA desktop verification hook is executable."
-
-      - name: Build ISO
-        run: |
-          set -eu
-          if ! lb build > build.log 2>&1; then
-            cat build.log
-            exit 1
-          fi
-          cat build.log
-
-      - name: Verify BIOS and UEFI boot entries
-        run: |
-          set -eu
-          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
-          test -n "$ISO"
-          xorriso -indev "$ISO" -report_el_torito plain 2>&1 | tee ELTORITO.txt
-          grep -qi 'BIOS' ELTORITO.txt
-          grep -qi 'UEFI' ELTORITO.txt
-          echo "Both BIOS and UEFI El Torito boot entries are present."
-
-      - name: Verify live kernel and initrd
-        run: |
-          set -eu
-          test -s binary/live/vmlinuz
-          test -s binary/live/initrd.img
-          echo "Live kernel and initrd are present."
-          ls -lh binary/live/vmlinuz binary/live/initrd.img
-
-      - name: Verify generated bootloader kernel arguments
-        run: |
-          set -eu
-          mkdir -p vm-test
-          find binary/isolinux binary/boot/grub -maxdepth 3 -type f -print 2>/dev/null | sort | tee vm-test/boot-config-files.txt
-          grep -R -n -E 'boot=live|console=ttyS0|earlycon=uart' binary/isolinux binary/boot/grub 2>/dev/null | tee vm-test/generated-boot-entries.txt
-          grep -q 'boot=live' vm-test/generated-boot-entries.txt
-          grep -q 'console=ttyS0' vm-test/generated-boot-entries.txt
-          grep -q 'earlycon=uart' vm-test/generated-boot-entries.txt
-          echo "Generated BIOS/UEFI menu entries contain live boot and serial diagnostics."
-
-      - name: Boot-test ISO in QEMU (BIOS and UEFI)
-        run: |
-          set -eu
-          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
-          test -n "$ISO"
-          mkdir -p vm-test
-          boot_test() {
-            MODE="$1"
-            shift
-            LOG="vm-test/${MODE}.log"
-            MONITOR="vm-test/${MODE}.monitor"
-            SCREEN="vm-test/${MODE}-screen.ppm"
-            DEBUG="vm-test/${MODE}-qemu-debug.log"
-            rm -f "$LOG" "$MONITOR" "$SCREEN" "$DEBUG"
-            STATUS=0
-            timeout --signal=TERM 300s qemu-system-x86_64 \
-              -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga virtio \
-              -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
-              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d \
-              -display vnc=127.0.0.1:1 -serial "file:$LOG" \
-              -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
-              -no-reboot -d guest_errors,cpu_reset,int -D "$DEBUG" "$@" &
-            QEMU_PID=$!
-            # Capture the actual virtual display even when the guest has not configured serial output.
-            for attempt in $(seq 1 30); do
-              if [ -S "$MONITOR" ]; then break; fi
-              sleep 1
-            done
-            if [ -S "$MONITOR" ]; then
-              # Capture the menu, press Enter to launch the default Live system entry.
-              sleep 15
-              printf 'screendump %s\n' "vm-test/${MODE}-boot-menu.ppm" | socat - "UNIX-CONNECT:$MONITOR" || true
-              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR" || true
-              sleep 210
-              printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
-            else
-              echo "$MODE QEMU monitor socket did not appear."
-            fi
-            wait "$QEMU_PID" || STATUS=$?
-            echo "$MODE QEMU exit status: $STATUS"
-            echo "--- $MODE serial log size ---"
-            wc -c "$LOG" || true
-            echo "--- $MODE screenshot ---"
-            ls -lh "$SCREEN" 2>/dev/null || true
-            echo "--- $MODE serial tail ---"
-            tail -n 100 "$LOG" || true
-            if sed -E 's/\\x1B\\[[0-9;]*[[:alpha:]]//g' "$LOG" > "vm-test/${MODE}-serial-clean.log"; then
-              if grep -q 'NEBULA live user is ready: nebula' "vm-test/${MODE}-serial-clean.log" && grep -q 'NEBULA_PLASMA_SESSION_OK' "vm-test/${MODE}-serial-clean.log"; then
-                echo "$MODE boot reached the NEBULA Plasma desktop session."
-                return 0
-              fi
-            fi
-            echo "$MODE boot did not confirm the NEBULA Plasma desktop session; screenshot and firmware logs retained for diagnosis."
-            return 1
-          }
-          BIOS_STATUS=0
-          boot_test BIOS || BIOS_STATUS=$?
-          if [ -s /usr/share/OVMF/OVMF_CODE_4M.fd ] && [ -s /usr/share/OVMF/OVMF_VARS_4M.fd ]; then
-            OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.fd
-            OVMF_VARS_TEMPLATE=/usr/share/OVMF/OVMF_VARS_4M.fd
-          else
-            OVMF_CODE=/usr/share/OVMF/OVMF_CODE.fd
-            OVMF_VARS_TEMPLATE=/usr/share/OVMF/OVMF_VARS.fd
-          fi
-          test -s "$OVMF_CODE"
-          test -s "$OVMF_VARS_TEMPLATE"
-          cp "$OVMF_VARS_TEMPLATE" vm-test/OVMF_VARS.fd
-          UEFI_STATUS=0
-          boot_test UEFI \
-            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
-            -drive "if=pflash,format=raw,file=$PWD/vm-test/OVMF_VARS.fd" || UEFI_STATUS=$?
-          echo "BIOS test status: $BIOS_STATUS"
-          echo "UEFI test status: $UEFI_STATUS"
-          if [ "$BIOS_STATUS" -ne 0 ] || [ "$UEFI_STATUS" -ne 0 ]; then
-            echo "At least one firmware boot test failed; preserving serial, screen and QEMU diagnostics."
-            exit 1
-          fi
-          echo "BIOS and UEFI QEMU boot tests reached the graphical login manager."
 
       - name: Upload QEMU diagnostic logs
         if: always()

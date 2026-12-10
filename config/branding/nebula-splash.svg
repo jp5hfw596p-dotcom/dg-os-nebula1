@@ -13,9 +13,7 @@
  <path d="M-50 260C100 150 190 190 300 270S490 340 700 180" stroke-width="8"/>
  <path d="M-40 340C120 270 230 360 360 330S520 260 690 330" stroke-width="4" opacity=".8"/>
 </g>
-<g fill="#e5f4ff">
- <circle cx="70" cy="70" r="2"/><circle cx="190" cy="115" r="1.5"/><circle cx="320" cy="55" r="2"/><circle cx="490" cy="90" r="1.5"/><circle cx="570" cy="250" r="2"/><circle cx="120" cy="400" r="1.5"/><circle cx="420" cy="420" r="2"/>
-</g>
+<g fill="#e5f4ff"><circle cx="70" cy="70" r="2"/><circle cx="190" cy="115" r="1.5"/><circle cx="320" cy="55" r="2"/><circle cx="490" cy="90" r="1.5"/><circle cx="570" cy="250" r="2"/><circle cx="120" cy="400" r="1.5"/><circle cx="420" cy="420" r="2"/></g>
 <g text-anchor="middle" font-family="DejaVu Sans, sans-serif">
  <text x="320" y="185" fill="#eaf7ff" font-size="24" letter-spacing="8">DG OS</text>
  <text x="320" y="245" fill="#b9ddff" font-size="48" letter-spacing="4" filter="url(#glow)">NEBULA</text>

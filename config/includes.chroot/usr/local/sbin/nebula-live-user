@@ -3,24 +3,13 @@ set -eu
 
 USER_NAME=nebula
 if ! id "$USER_NAME" >/dev/null 2>&1; then
-  GROUPS=""
-  for GROUP in sudo audio video plugdev netdev users render input; do
-    if getent group "$GROUP" >/dev/null 2>&1; then
-      GROUPS="${GROUPS:+$GROUPS,}$GROUP"
-    fi
-  done
-  if [ -n "$GROUPS" ]; then
-    useradd --create-home --shell /bin/bash --groups "$GROUPS" "$USER_NAME"
-  else
-    useradd --create-home --shell /bin/bash "$USER_NAME"
-  fi
+  useradd --create-home --shell /bin/bash "$USER_NAME"
   if [ -d /etc/skel ]; then
     cp -an /etc/skel/. "/home/$USER_NAME/"
   fi
 fi
 
 install -d -o "$USER_NAME" -g "$USER_NAME" -m 0750 "/home/$USER_NAME"
-# Files copied from /etc/skel as root must become writable by the live user.
 chown -R "$USER_NAME:$USER_NAME" "/home/$USER_NAME"
 chmod 0750 "/home/$USER_NAME"
 for GROUP in sudo audio video plugdev netdev users render input; do
@@ -29,9 +18,8 @@ for GROUP in sudo audio video plugdev netdev users render input; do
   fi
 done
 
-# Set a documented password for the disposable live-session account.
-# This account is only for the live ISO; the installed system gets its own user.
-printf '%s:%s\\n' "$USER_NAME" "nebula" | chpasswd
+# Set a documented password for the disposable live-session account only.
+printf '%s:%s\n' "$USER_NAME" "nebula" | chpasswd
 
 # Permit administrative commands in this disposable live session.
 printf '%s ALL=(ALL:ALL) NOPASSWD:ALL\n' "$USER_NAME" > /etc/sudoers.d/nebula-live

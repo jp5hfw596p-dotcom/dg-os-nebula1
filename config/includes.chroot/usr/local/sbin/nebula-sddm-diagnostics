@@ -5,7 +5,6 @@ echo "===== NEBULA LOGIN CHECK BEGIN ====="
 echo "NEBULA live user check: $(getent passwd nebula || echo missing)"
 echo "NEBULA_LOGIN_USER=nebula"
 
-# Wait for the graphical SDDM greeter, not a bypassed desktop autologin.
 GREETER_PID=""
 for attempt in $(seq 1 25); do
   GREETER_PID="$(pgrep -f '[s]ddm-greeter' 2>/dev/null | head -n 1)"
