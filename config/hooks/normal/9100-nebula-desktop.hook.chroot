@@ -80,7 +80,7 @@ test -s "$SKEL_DESKTOP"
 grep -q 'plugin=org.kde.panel' "$SKEL_DESKTOP"
 grep -q 'plugin=org.kde.plasma.kickoff' "$SKEL_DESKTOP"
 grep -q 'icon=dg-os-nebula' "$SKEL_DESKTOP"
-grep -q 'Image=file:///usr/share/backgrounds/dg-os-nebula.jpg' "$SKEL_DESKTOP"
+grep -q 'Image=file:///usr/share/backgrounds/dg-os-nebula.svg' "$SKEL_DESKTOP"
 test -s /usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
@@ -171,7 +171,7 @@ NoDisplay=true
 DESKTOP_EOF
 
 # Verify the official cosmic wallpaper, complete Plasma layout and NEBULA desktop theme.
-test -s /usr/share/backgrounds/dg-os-nebula.jpg
+test -s /usr/share/backgrounds/dg-os-nebula.svg
 chmod 0755 /usr/local/bin/nebula-configure-desktop
 chmod 0755 /usr/local/bin/nebula-set-wallpaper
 chmod 0755 /usr/local/bin/nebula-theme-settings
@@ -246,4 +246,4 @@ mkdir -p /etc/systemd/system/graphical.target.wants
 ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
 test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
 
-echo "DG OS NEBULA verified: custom Calamares branding, SDDM login screen, four NEBULA desktop themes and JPG cosmic default wallpaper configured."
+echo "DG OS NEBULA verified: custom Calamares branding, SDDM login screen, four NEBULA desktop themes and SVG cosmic default wallpaper configured."
