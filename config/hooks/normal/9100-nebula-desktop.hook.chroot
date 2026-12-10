@@ -124,12 +124,60 @@ Categories=System;
 DESKTOP_EOF
 chmod 0755 /etc/skel/Desktop/*.desktop
 
+# Add a user-session helper to request a crisp 1920x1080 desktop where supported.
+cat > /usr/local/bin/nebula-set-resolution <<'RESOLUTION_EOF'
+#!/bin/sh
+set -eu
+LOG="$HOME/.local/share/nebula-resolution.log"
+mkdir -p "$(dirname "$LOG")"
+exec >>"$LOG" 2>&1
+echo "Requesting 1920x1080 at $(date -Is)"
+if ! command -v xrandr >/dev/null 2>&1; then
+  echo "xrandr is unavailable"
+  exit 0
+fi
+xrandr
+TARGET="1920x1080"
+for OUTPUT in $(xrandr --query | awk '/ connected/{print $1}'); do
+  if xrandr --query | awk -v out="$OUTPUT" '$1==out {p=1;next} /^[^ ]/ {p=0} p && $1=="1920x1080" {found=1} END{exit !found}'; then
+    xrandr --output "$OUTPUT" --mode "$TARGET" --rate 60 || true
+    xrandr
+    exit 0
+  fi
+done
+if command -v cvt >/dev/null 2>&1; then
+  MODELINE="$(cvt 1920 1080 60 | sed -n 's/^Modeline //p')"
+  if [ -n "$MODELINE" ]; then
+    # shellcheck disable=SC2086
+    xrandr --newmode $MODELINE 2>/dev/null || true
+    MODE_NAME="$(printf '%s\n' "$MODELINE" | awk '{print $1}')"
+    for OUTPUT in $(xrandr --query | awk '/ connected/{print $1}'); do
+      xrandr --addmode "$OUTPUT" "$MODE_NAME" 2>/dev/null || true
+      xrandr --output "$OUTPUT" --mode "$MODE_NAME" 2>/dev/null && break
+    done
+  fi
+fi
+xrandr
+RESOLUTION_EOF
+chmod 0755 /usr/local/bin/nebula-set-resolution
+cat > /etc/xdg/autostart/nebula-resolution.desktop <<'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=NEBULA Display Resolution
+Exec=/usr/local/bin/nebula-set-resolution
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel
+NoDisplay=true
+DESKTOP_EOF
+
 # Verify the official cosmic wallpaper, complete Plasma layout and NEBULA desktop theme.
 test -s /usr/share/backgrounds/dg-os-nebula.jpg
 chmod 0755 /usr/local/bin/nebula-configure-desktop
 chmod 0755 /usr/local/bin/nebula-set-wallpaper
 chmod 0755 /usr/local/bin/nebula-theme-settings
 test -x /usr/local/bin/nebula-configure-desktop
+test -s /etc/xdg/autostart/nebula-resolution.desktop
+test -x /usr/local/bin/nebula-set-resolution
 test -s /etc/xdg/autostart/nebula-desktop-layout.desktop
 test -s /usr/share/dg-os-nebula/plasma-layout.js
 test -s /usr/share/plasma/desktoptheme/org.kde.nebula/metadata.json
