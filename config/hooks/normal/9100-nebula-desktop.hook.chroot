@@ -126,6 +126,9 @@ chmod 0755 /etc/skel/Desktop/*.desktop
 
 # Verify the official cosmic wallpaper, complete Plasma layout and NEBULA desktop theme.
 test -s /usr/share/backgrounds/dg-os-nebula.jpg
+chmod 0755 /usr/local/bin/nebula-configure-desktop
+chmod 0755 /usr/local/bin/nebula-set-wallpaper
+chmod 0755 /usr/local/bin/nebula-theme-settings
 test -x /usr/local/bin/nebula-configure-desktop
 test -s /etc/xdg/autostart/nebula-desktop-layout.desktop
 test -s /usr/share/dg-os-nebula/plasma-layout.js
