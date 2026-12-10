@@ -131,3 +131,13 @@ ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.
 test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
 
 echo "DG OS NEBULA verified: custom SDDM theme, Plasma X11 autologin and branded wallpaper configured."
+
+# Verify ANNA photo-to-hologram application.
+dpkg-query -W -f='${db:Status-Status}' python3 | grep -qx installed
+test -x /usr/local/bin/nebula-anna
+test -s /usr/local/lib/nebula-anna/server.py
+test -s /usr/local/lib/nebula-anna/README.txt
+test -s /usr/share/nebula-anna/index.html
+test -s /usr/share/applications/nebula-anna.desktop
+chmod 0755 /usr/local/bin/nebula-anna
+chmod 0644 /usr/local/lib/nebula-anna/server.py
