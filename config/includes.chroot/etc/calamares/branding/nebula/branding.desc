@@ -16,15 +16,14 @@ strings:
   productUrl: "https://github.com/jp5hfw596p-dotcom/dg-os-nebula1"
   supportUrl: "https://github.com/jp5hfw596p-dotcom/dg-os-nebula1/issues"
 images:
-  productIcon: "nebula-logo.svg"
-  productLogo: "nebula-logo.svg"
+  productIcon: "nebula-icon.svg"
+  productLogo: "nebula-icon.svg"
   productWelcome: "nebula-welcome.svg"
   productWallpaper: "nebula-wallpaper.svg"
 style:
-  sidebarBackground: "#11152B"
-  sidebarText: "#DCE7FF"
-  sidebarTextSelect: "#FFFFFF"
-  sidebarTextHighlight: "#00D9FF"
-  sidebarBackgroundCurrent: "#25345A"
+  SidebarBackground: "#11152B"
+  SidebarText: "#DCE7FF"
+  SidebarTextCurrent: "#FFFFFF"
+  SidebarBackgroundCurrent: "#087F9D"
 slideshow: "show.qml"
 slideshowAPI: 2
