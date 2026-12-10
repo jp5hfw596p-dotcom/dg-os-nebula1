@@ -26,14 +26,12 @@ if [ ! -x /usr/bin/sddm-greeter ] && [ -x /usr/lib/x86_64-linux-gnu/sddm/sddm-gr
 fi
 test -x /usr/bin/sddm-greeter
 
-# Verify the custom NEBULA SDDM theme.
+# Verify the custom NEBULA SDDM theme and keep it as the only installed theme.
 THEME_DIR=/usr/share/sddm/themes
 NEBULA_THEME_DIR="$THEME_DIR/nebula"
 test -s "$NEBULA_THEME_DIR/metadata.desktop"
 test -s "$NEBULA_THEME_DIR/Main.qml"
 test -s "$NEBULA_THEME_DIR/background.svg"
-
-# Keep only the NEBULA theme in the installed image.
 find "$THEME_DIR" -mindepth 1 -maxdepth 1 ! -name nebula -exec rm -rf -- {} +
 test -d "$NEBULA_THEME_DIR"
 THEME_COUNT=0
@@ -44,7 +42,7 @@ done
 test "$THEME_COUNT" -eq 1
 rm -rf /usr/share/sddm/themes-original-backup
 
-# Set the custom theme as the authoritative SDDM configuration.
+# Set the custom NEBULA theme as the authoritative SDDM configuration.
 cat > /etc/sddm.conf <<'SDDM_EOF'
 [Theme]
 Current=nebula
@@ -53,7 +51,7 @@ SDDM_EOF
 grep -q '^Current=nebula$' /etc/sddm.conf
 grep -q '^ThemeDir=/usr/share/sddm/themes$' /etc/sddm.conf
 
-# Use the packaged Plasma X11 session as the compatibility baseline.
+# Use Plasma X11 as the compatibility baseline for the live session.
 test -s /usr/share/xsessions/plasmax11.desktop
 test -x /usr/bin/startplasma-x11
 test -x /usr/bin/Xorg
@@ -62,19 +60,24 @@ test -s "$AUTOLOGIN_CONF"
 grep -q '^User=nebula$' "$AUTOLOGIN_CONF"
 grep -q '^Session=plasmax11.desktop$' "$AUTOLOGIN_CONF"
 
+# Install the branded wallpaper and apply it after Plasma starts.
+test -s /usr/share/backgrounds/dg-os-nebula.svg
+test -x /usr/bin/plasma-apply-wallpaperimage
+test -s /usr/local/bin/nebula-set-wallpaper
+test -s /etc/xdg/autostart/nebula-wallpaper.desktop
+chmod 0755 /usr/local/bin/nebula-set-wallpaper
+
 # Ensure SDDM is the display manager and the system boots graphically.
 SDDM_UNIT=""
 for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
   if [ -s "$UNIT" ]; then SDDM_UNIT="$UNIT"; break; fi
 done
 test -n "$SDDM_UNIT"
-
 GRAPHICAL_TARGET=""
 for UNIT in /lib/systemd/system/graphical.target /usr/lib/systemd/system/graphical.target; do
   if [ -e "$UNIT" ]; then GRAPHICAL_TARGET="$UNIT"; break; fi
 done
 test -n "$GRAPHICAL_TARGET"
-
 mkdir -p /etc/systemd/system
 ln -sfn "$SDDM_UNIT" /etc/systemd/system/display-manager.service
 ln -sfn "$GRAPHICAL_TARGET" /etc/systemd/system/default.target
@@ -91,7 +94,7 @@ mkdir -p /etc/systemd/system/sddm.service.wants
 ln -sfn ../nebula-live-user.service /etc/systemd/system/sddm.service.wants/nebula-live-user.service
 test -L /etc/systemd/system/sddm.service.wants/nebula-live-user.service
 
-# Temporary runtime diagnostics for the QEMU boot test.
+# Fast, bounded runtime diagnostics for the QEMU boot test.
 DIAG_SCRIPT=/usr/local/sbin/nebula-sddm-diagnostics
 DIAG_UNIT=/etc/systemd/system/nebula-sddm-diagnostics.service
 test -s "$DIAG_SCRIPT"
@@ -101,4 +104,4 @@ mkdir -p /etc/systemd/system/graphical.target.wants
 ln -sfn ../nebula-sddm-diagnostics.service /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
 test -L /etc/systemd/system/graphical.target.wants/nebula-sddm-diagnostics.service
 
-echo "DG OS NEBULA verified: custom SDDM theme and Plasma X11 autologin configured."
+echo "DG OS NEBULA verified: custom SDDM theme, Plasma X11 autologin and branded wallpaper configured."
