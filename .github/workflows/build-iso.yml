@@ -215,6 +215,12 @@ jobs:
               DESKTOP_SCREEN="vm-test/${MODE}-desktop-screen.ppm"
               printf 'screendump %s\n' "$DESKTOP_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$DESKTOP_SCREEN"
+              SCREEN_RESOLUTION="$(identify -format '%wx%h' "$DESKTOP_SCREEN")"
+              echo "$MODE desktop resolution: $SCREEN_RESOLUTION"
+              if [ "$SCREEN_RESOLUTION" != "1920x1080" ]; then
+                echo "$MODE desktop did not reach the required 1920x1080 resolution."
+                return 1
+              fi
               convert "$DESKTOP_SCREEN" -define png:compression-level=9 "vm-test/${MODE}-desktop-screen.png"
               test -s "vm-test/${MODE}-desktop-screen.png"
               # OCR is advisory: Plasma desktop captures can contain no reliably
