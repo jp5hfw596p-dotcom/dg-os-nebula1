@@ -132,32 +132,30 @@ LOG="$HOME/.local/share/nebula-resolution.log"
 mkdir -p "$(dirname "$LOG")"
 exec >>"$LOG" 2>&1
 echo "Requesting 1920x1080 at $(date -Is)"
-if ! command -v xrandr >/dev/null 2>&1; then
-  echo "xrandr is unavailable"
-  exit 0
-fi
-xrandr
-TARGET="1920x1080"
-for OUTPUT in $(xrandr --query | awk '/ connected/{print $1}'); do
-  if xrandr --query | awk -v out="$OUTPUT" '$1==out {p=1;next} /^[^ ]/ {p=0} p && $1=="1920x1080" {found=1} END{exit !found}'; then
-    xrandr --output "$OUTPUT" --mode "$TARGET" --rate 60 || true
-    xrandr
-    exit 0
+command -v xrandr >/dev/null 2>&1 || { echo "ERROR: xrandr is unavailable"; exit 1; }
+TARGET=1920x1080
+# Wait for the X11 display and its EDID modes to become available.
+for attempt in $(seq 1 30); do
+  if xrandr --query >/tmp/nebula-xrandr.txt 2>&1; then
+    OUTPUT="$(awk '/ connected/{print $1; exit}' /tmp/nebula-xrandr.txt)"
+    if [ -n "$OUTPUT" ] && awk -v out="$OUTPUT" '
+      $1==out {p=1;next}
+      /^[^ ]/ {p=0}
+      p && $1=="1920x1080" {found=1}
+      END{exit !found}
+    ' /tmp/nebula-xrandr.txt; then
+      xrandr --output "$OUTPUT" --mode "$TARGET"
+      sleep 2
+      xrandr --query
+      echo "SUCCESS: $OUTPUT is set to $TARGET"
+      exit 0
+    fi
   fi
+  sleep 2
 done
-if command -v cvt >/dev/null 2>&1; then
-  MODELINE="$(cvt 1920 1080 60 | sed -n 's/^Modeline //p')"
-  if [ -n "$MODELINE" ]; then
-    # shellcheck disable=SC2086
-    xrandr --newmode $MODELINE 2>/dev/null || true
-    MODE_NAME="$(printf '%s\n' "$MODELINE" | awk '{print $1}')"
-    for OUTPUT in $(xrandr --query | awk '/ connected/{print $1}'); do
-      xrandr --addmode "$OUTPUT" "$MODE_NAME" 2>/dev/null || true
-      xrandr --output "$OUTPUT" --mode "$MODE_NAME" 2>/dev/null && break
-    done
-  fi
-fi
-xrandr
+echo "ERROR: 1920x1080 is not advertised by the connected display."
+cat /tmp/nebula-xrandr.txt 2>/dev/null || true
+exit 1
 RESOLUTION_EOF
 chmod 0755 /usr/local/bin/nebula-set-resolution
 cat > /etc/xdg/autostart/nebula-resolution.desktop <<'DESKTOP_EOF'
