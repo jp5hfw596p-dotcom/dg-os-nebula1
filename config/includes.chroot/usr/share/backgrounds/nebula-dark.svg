@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs><radialGradient id="space"><stop offset="0" stop-color="#45465d" stop-opacity=".8"/><stop offset=".48" stop-color="#161622" stop-opacity=".65"/><stop offset="1" stop-color="#050509"/></radialGradient><linearGradient id="floor" x2="0" y2="1"><stop stop-color="#161622" stop-opacity=".0"/><stop offset="1" stop-color="#050509" stop-opacity=".95"/></linearGradient></defs>
+<rect width="1920" height="1080" fill="#050509"/><rect width="1920" height="1080" fill="url(#space)"/>
+<g fill="#fff" opacity=".7"><circle cx="170" cy="170" r="2"/><circle cx="420" cy="320" r="1.5"/><circle cx="730" cy="120" r="2"/><circle cx="980" cy="260" r="1.5"/><circle cx="1280" cy="150" r="2"/><circle cx="1580" cy="310" r="1.5"/><circle cx="1780" cy="130" r="2"/><circle cx="300" cy="600" r="1.5"/><circle cx="1450" cy="570" r="2"/></g>
+<path d="M0 820 Q450 650 900 820 T1920 780 V1080 H0Z" fill="url(#floor)"/>
+<text x="960" y="490" text-anchor="middle" fill="#fff" font-family="DejaVu Sans,sans-serif" font-size="94" font-weight="300" letter-spacing="22" opacity=".92">DG OS</text>
+<text x="960" y="585" text-anchor="middle" fill="#fff" font-family="DejaVu Sans,sans-serif" font-size="52" font-weight="600" letter-spacing="18" opacity=".9">NEBULA</text>
+</svg>
