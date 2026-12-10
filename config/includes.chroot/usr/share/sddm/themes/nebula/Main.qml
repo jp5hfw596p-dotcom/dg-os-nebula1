@@ -9,7 +9,7 @@ Rectangle {
 
     Image {
         anchors.fill: parent
-        source: "background.svg"
+        source: "background.jpg"
         fillMode: Image.PreserveAspectCrop
         asynchronous: false
     }

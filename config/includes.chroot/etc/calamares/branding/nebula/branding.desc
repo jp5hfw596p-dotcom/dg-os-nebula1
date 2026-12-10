@@ -19,7 +19,7 @@ images:
   productIcon: "nebula-icon.svg"
   productLogo: "nebula-icon.svg"
   productWelcome: "nebula-welcome.svg"
-  productWallpaper: "nebula-wallpaper.svg"
+  productWallpaper: "nebula-wallpaper.jpg"
 style:
   SidebarBackground: "#11152B"
   SidebarText: "#DCE7FF"
