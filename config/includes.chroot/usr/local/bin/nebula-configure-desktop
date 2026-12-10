@@ -3,7 +3,7 @@ set -eu
 
 LOG_TAG=nebula-desktop
 USER_HOME="$HOME"
-WALLPAPER=/usr/share/backgrounds/dg-os-nebula.jpg
+WALLPAPER=/usr/share/backgrounds/dg-os-nebula.svg
 LAYOUT=/usr/share/dg-os-nebula/plasma-layout.js
 
 log() { logger -t "$LOG_TAG" -- "$*" 2>/dev/null || true; }
