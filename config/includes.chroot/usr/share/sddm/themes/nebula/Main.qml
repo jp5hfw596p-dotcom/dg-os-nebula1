@@ -9,7 +9,7 @@ Rectangle {
 
     Image {
         anchors.fill: parent
-        source: "background.jpg"
+        source: "file:///usr/share/backgrounds/dg-os-nebula.jpg"
         fillMode: Image.PreserveAspectCrop
         asynchronous: false
     }
