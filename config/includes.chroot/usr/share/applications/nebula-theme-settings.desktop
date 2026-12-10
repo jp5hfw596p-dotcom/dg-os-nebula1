@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=NEBULA Theme Settings
+Name[sk]=Nastavenie vzhľadu NEBULA
+Comment=Choose the DG OS NEBULA desktop appearance
+Comment[sk]=Vyberte vzhľad pracovnej plochy DG OS NEBULA
+Exec=/usr/local/bin/nebula-theme-settings
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;
