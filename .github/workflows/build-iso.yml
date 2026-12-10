@@ -3,7 +3,7 @@ name: Build DG OS NEBULA V2 ISO
 on:
   workflow_dispatch:
   push:
-    branches: [nebula-v2-debian]
+    branches: [nebula-v2-debian, anna-photo-hologram]
     paths:
       - "config/**"
       - ".github/workflows/build-iso.yml"
@@ -105,7 +105,10 @@ jobs:
           set -eu
           chmod 0755 config/hooks/normal/*.hook.chroot
           test -x config/hooks/normal/9100-nebula-desktop.hook.chroot
-          echo "NEBULA desktop verification hook is executable."
+          python3 -m py_compile config/includes.chroot/usr/local/lib/nebula-anna/server.py
+          rm -rf config/includes.chroot/usr/local/lib/nebula-anna/__pycache__
+          sh -n config/includes.chroot/usr/local/bin/nebula-anna
+          echo "NEBULA desktop and ANNA assistant sources passed preflight syntax checks."
 
       - name: Build ISO
         run: |
