@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ANNA – NEBULA AI
+Comment=Start the local NEBULA assistant
+Exec=/usr/local/bin/nebula-anna
+Icon=dg-os-nebula
+Terminal=false
+X-GNOME-Autostart-enabled=true
