@@ -1,12 +1,16 @@
-// DG OS NEBULA — Plasma 6 panel layout matching the approved reference.
+// DG OS NEBULA — compact centered Plasma 6 floating dock.
 var oldPanels = panels();
 for (var i = oldPanels.length - 1; i >= 0; --i) oldPanels[i].remove();
 
 var panel = new Panel();
 panel.location = "bottom";
-panel.height = 48;
+panel.height = 56;
 panel.alignment = "center";
 panel.floating = true;
+// Plasma panel length is expressed as a percentage of the available screen width.
+panel.length = 68;
+panel.minimumLength = 68;
+panel.maximumLength = 68;
 
 var menu = panel.addWidget("org.kde.plasma.kickoff");
 menu.currentConfigGroup = ["General"];
