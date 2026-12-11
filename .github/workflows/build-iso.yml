@@ -89,7 +89,7 @@ jobs:
           y=int(base.height*0.43-logo.height/2)
           base.alpha_composite(logo,(x,y))
           base.convert("RGB").save(wallpaper_path,"JPEG",quality=96,optimize=True)
-          print(f"Installed original logo from {SOURCE}; source dimensions={w}x{h}; wallpaper overlay={logo.width}x{logo.height}")
+          print(f"Installed original logo from assets/brand/901F7F47-638C-43EB-9114-0211B4B8818C.png; source dimensions={w}x{h}; wallpaper overlay={logo.width}x{logo.height}")
           PY
           test -s config/includes.chroot/usr/share/icons/hicolor/512x512/apps/dg-os-nebula.png
           cp config/includes.chroot/usr/share/icons/hicolor/512x512/apps/dg-os-nebula.png config/includes.chroot/etc/calamares/branding/nebula/nebula-icon.png
