@@ -20,9 +20,9 @@ A Debian-based desktop operating system project for x86-64 PCs.
 - Automatic login is disabled so the branded NEBULA SDDM login screen is shown at startup.
 
 ## Build validation
-The GitHub Actions workflow builds the ISO, checks the desktop packages and SDDM configuration, verifies the live kernel and initrd, checks BIOS and UEFI boot entries, and boots both firmware modes in QEMU to verify the branded login screen.
+The GitHub Actions workflow builds the ISO, checks the desktop packages and SDDM configuration, verifies the live kernel and initrd, and checks BIOS and UEFI boot entries. It then boots both firmware modes in QEMU, captures the virtual display, attempts the live-session login, and uses OCR on the resulting desktop capture to distinguish a desktop session from a login screen. QEMU diagnostic screenshots and logs are uploaded as a workflow artifact.
 
-A successful image build and boot-entry inspection do not replace a real boot test. The ISO still needs testing on target PCs for graphics, networking, sound, suspend/resume and hardware compatibility. Calamares' complete install and partitioning flow must also be exercised on a disposable virtual disk before recommending installation on a real PC.
+A successful CI run is still not a substitute for testing on target PCs. Graphics, networking, sound, suspend/resume and hardware compatibility need physical-device testing. Calamares' complete install and partitioning flow must also be exercised on a disposable virtual disk before recommending installation on a real PC.
 
 ## Build in GitHub
 1. Open the **Actions** tab.
