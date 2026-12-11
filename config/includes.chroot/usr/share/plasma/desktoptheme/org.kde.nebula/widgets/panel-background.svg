@@ -1,10 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="220" height="56" viewBox="0 0 220 56">
 <defs>
- <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#06152e" stop-opacity=".97"/><stop offset=".55" stop-color="#05091d" stop-opacity=".94"/><stop offset="1" stop-color="#100523" stop-opacity=".98"/></linearGradient>
- <linearGradient id="edge"><stop stop-color="#00eaff"/><stop offset=".48" stop-color="#287dff"/><stop offset="1" stop-color="#ed28ff"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#06152e" stop-opacity=".98"/><stop offset=".55" stop-color="#05091d" stop-opacity=".97"/><stop offset="1" stop-color="#100523" stop-opacity=".99"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#00eaff"/><stop offset=".48" stop-color="#287dff"/><stop offset="1" stop-color="#ed28ff"/></linearGradient>
+ <filter id="glow" x="-15%" y="-35%" width="130%" height="170%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<rect x="2" y="2" width="216" height="52" rx="12" fill="url(#glass)" stroke="url(#edge)" stroke-width="2.2" filter="url(#glow)"/>
-<path d="M16 5H204" stroke="#b8f5ff" stroke-opacity=".5"/>
-<path d="M16 51H204" stroke="#e33cff" stroke-opacity=".5"/>
+<!-- Plasma SVG themes require a named center element; unnamed artwork is ignored by the theme renderer. -->
+<g id="center">
+ <rect x="2" y="2" width="216" height="52" rx="13" fill="url(#glass)" stroke="url(#edge)" stroke-width="2.2" filter="url(#glow)"/>
+ <path d="M16 5H204" stroke="#b8f5ff" stroke-opacity=".5"/>
+ <path d="M16 51H204" stroke="#e33cff" stroke-opacity=".5"/>
+</g>
 </svg>
