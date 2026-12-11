@@ -80,7 +80,7 @@ test -s "$SKEL_DESKTOP"
 grep -q 'plugin=org.kde.panel' "$SKEL_DESKTOP"
 grep -q 'plugin=org.kde.plasma.kickoff' "$SKEL_DESKTOP"
 grep -q 'icon=dg-os-nebula' "$SKEL_DESKTOP"
-grep -q 'Image=file:///usr/share/backgrounds/dg-os-nebula.svg' "$SKEL_DESKTOP"
+grep -q 'Image=file:///usr/share/backgrounds/dg-os-nebula-wallpaper.jpg' "$SKEL_DESKTOP"
 test -s /usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
@@ -125,7 +125,7 @@ DESKTOP_EOF
 chmod 0755 /etc/skel/Desktop/*.desktop
 
 # Verify the official cosmic wallpaper, complete Plasma layout and NEBULA desktop theme.
-test -s /usr/share/backgrounds/dg-os-nebula.svg
+test -s /usr/share/backgrounds/dg-os-nebula-wallpaper.jpg
 test -x /usr/local/bin/nebula-configure-desktop
 test -s /etc/xdg/autostart/nebula-desktop-layout.desktop
 test -s /usr/share/dg-os-nebula/plasma-layout.js
