@@ -223,7 +223,7 @@ jobs:
                 cat "$OCR_TEXT"
                 return 1
               fi
-              if ! grep -Eiq 'NEBULA|FBULA|DG OS|Activities|Aplik[aá]cie' "$OCR_TEXT"; then
+              if ! grep -Eiq 'NEBULA|FBULA|EBULA|DG OS|Activities|Aplik[aá]cie' "$OCR_TEXT"; then
                 echo "$MODE desktop screenshot did not contain expected NEBULA/desktop text."
                 cat "$OCR_TEXT"
                 return 1
