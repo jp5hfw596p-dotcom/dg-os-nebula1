@@ -63,6 +63,8 @@ ntfs-3g
 grub-pc-bin
 grub-efi-amd64-bin
 sudo
+# QEMU installer GUI validation helper
+xdotool
 curl
 wget
 git
