@@ -321,9 +321,11 @@ jobs:
               xdotool type --clearmodifiers --delay 35 "calamares-install-debian"
               xdotool key Return
               sleep 25
-              pgrep -af 'calamares|pkexec' | tee "vm-test/${MODE}-installer-processes.txt"
-              if ! grep -Eiq 'calamares|pkexec' "vm-test/${MODE}-installer-processes.txt"; then
+              if pgrep -x calamares > "vm-test/${MODE}-installer-processes.txt" || pgrep -x pkexec >> "vm-test/${MODE}-installer-processes.txt"; then
+                :
+              else
                 echo "$MODE installer launch did not create a Calamares or authorization process."
+                ps aux | grep -E '[c]alamares|[p]kexec' || true
                 return 1
               fi
               INSTALLER_SCREEN="vm-test/${MODE}-installer-launch.ppm"
