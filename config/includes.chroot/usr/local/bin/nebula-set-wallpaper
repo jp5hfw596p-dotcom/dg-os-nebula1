@@ -1,10 +1,10 @@
 #!/bin/sh
 set -eu
 
-WALLPAPER=/usr/share/backgrounds/dg-os-nebula.svg
+WALLPAPER=/usr/share/backgrounds/dg-os-nebula-wallpaper.jpg
 test -s "$WALLPAPER"
 
-# Apply the official DG OS NEBULA cosmic identity once Plasma is ready.
+# Apply the official DG OS NEBULA wallpaper once Plasma is ready.
 for attempt in $(seq 1 30); do
   if pgrep -u "$(id -u)" -x plasmashell >/dev/null 2>&1; then
     /usr/bin/plasma-apply-colorscheme NEBULA-Original
