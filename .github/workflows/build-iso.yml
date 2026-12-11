@@ -314,26 +314,25 @@ jobs:
               fi
               echo "NEBULA_DESKTOP_LOGIN_TEST=${MODE}_PASSED"
               cat "$OCR_TEXT"
-              # Launch the branded installer from the live desktop. This is a GUI
-              # smoke test only; destructive disk actions are deliberately not automated here.
-              xdotool key --clearmodifiers alt+F2
+              # Launch via QEMU monitor key events; do not require host xdotool/procps.
+              printf 'sendkey alt-f2\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 2
-              xdotool type --clearmodifiers --delay 35 "calamares-install-debian"
-              xdotool key Return
-              sleep 25
-              if pgrep -x calamares > "vm-test/${MODE}-installer-processes.txt" || pgrep -x pkexec >> "vm-test/${MODE}-installer-processes.txt"; then
-                :
-              else
-                echo "$MODE installer launch did not create a Calamares or authorization process."
-                ps aux | grep -E '[c]alamares|[p]kexec' || true
-                return 1
-              fi
+              for KEY in c a l a m a r e s minus i n s t a l l minus d e b i a n; do
+                printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                sleep 0.2
+              done
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 30
               INSTALLER_SCREEN="vm-test/${MODE}-installer-launch.ppm"
               printf 'screendump %s\n' "$INSTALLER_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$INSTALLER_SCREEN"
-              tesseract "$INSTALLER_SCREEN" "vm-test/${MODE}-installer-launch-ocr" --psm 11 2>/dev/null || true
-              cat "vm-test/${MODE}-installer-launch-ocr.txt" || true
-              echo "NEBULA_INSTALLER_LAUNCH_TEST=${MODE}_PROCESS_STARTED"
+              tesseract "$INSTALLER_SCREEN" "vm-test/${MODE}-installer-launch-ocr" --psm 11 2>/dev/null
+              cat "vm-test/${MODE}-installer-launch-ocr.txt"
+              if ! grep -Eiq 'Calamares|Install|Welcome|DG OS NEBULA' "vm-test/${MODE}-installer-launch-ocr.txt"; then
+                echo "$MODE installer screenshot did not show recognizable installer content."
+                return 1
+              fi
+              echo "NEBULA_INSTALLER_LAUNCH_TEST=${MODE}_SCREEN_CONFIRMED"
             else
               echo "$MODE QEMU monitor socket did not appear."
             fi
