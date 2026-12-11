@@ -31,17 +31,28 @@ if [ ! -s "$WALLPAPER" ] || [ ! -s "$LAYOUT" ]; then
   exit 1
 fi
 
-plasma-apply-colorscheme NEBULA-Original
-if command -v plasma-apply-desktoptheme >/dev/null 2>&1; then
-  plasma-apply-desktoptheme org.kde.nebula
+# Theme/color helpers are optional presentation layers. A missing or
+# incompatible helper must never abort before the essential panel layout.
+if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+  if ! COLOR_OUTPUT="$(plasma-apply-colorscheme NEBULA-Original 2>&1)"; then
+    log "WARNING: NEBULA color scheme could not be applied: $COLOR_OUTPUT"
+  fi
 fi
-plasma-apply-wallpaperimage "$WALLPAPER"
+if command -v plasma-apply-desktoptheme >/dev/null 2>&1; then
+  if ! THEME_OUTPUT="$(plasma-apply-desktoptheme org.kde.nebula 2>&1)"; then
+    log "WARNING: NEBULA desktop theme could not be applied; continuing with panel setup: $THEME_OUTPUT"
+  fi
+fi
+if ! WALLPAPER_OUTPUT="$(plasma-apply-wallpaperimage "$WALLPAPER" 2>&1)"; then
+  log "WARNING: wallpaper helper failed; the seeded Plasma wallpaper remains configured: $WALLPAPER_OUTPUT"
+fi
 
-# Apply the complete panel layout and preserve the error for diagnostics.
+# Apply the essential panel layout even if an optional theme helper failed.
 LAYOUT_OUTPUT="$(qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$LAYOUT")" 2>&1)" || {
   log "ERROR: Plasma rejected NEBULA panel layout: $LAYOUT_OUTPUT"
   exit 1
 }
-log "DG OS NEBULA wallpaper, colors and panel layout applied."
+log "DG OS NEBULA panel layout applied. Colors/theme/wallpaper helpers were attempted; see preceding warnings if any."
+mkdir -p "$USER_HOME/.config"
 touch "$USER_HOME/.config/nebula-desktop-ready"
 exit 0
