@@ -22,6 +22,15 @@ ark
 okular
 systemsettings
 
+# Audio stack and laptop sound firmware
+pipewire-audio
+pipewire-pulse
+wireplumber
+libspa-0.2-bluetooth
+alsa-utils
+pavucontrol
+firmware-sof-signed
+
 # Networking and hardware support
 network-manager
 wpasupplicant
