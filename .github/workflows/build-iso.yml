@@ -272,7 +272,7 @@ jobs:
             echo "At least one firmware boot test failed; preserving serial, screen and QEMU diagnostics."
             exit 1
           fi
-          echo "BIOS and UEFI QEMU boot tests reached the DG OS NEBULA branded SDDM login screen."
+          echo "BIOS and UEFI QEMU boot tests passed: branded SDDM login and OCR-verified NEBULA desktop session."
 
       - name: Upload QEMU diagnostic logs
         if: always()
