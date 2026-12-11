@@ -216,6 +216,477 @@ jobs:
           echo "Live kernel and initrd are present."
           ls -lh binary/live/vmlinuz binary/live/initrd.img
 
+      - name: Verify Calamares installer payload and disk modules
+        run: |
+          set -eu
+          SQUASHFS="binary/live/filesystem.squashfs"
+          test -s "$SQUASHFS"
+          unsquashfs -ll "$SQUASHFS" > vm-test/squashfs-files.txt
+          grep -Eq '(^|/)usr/bin/calamares        run: |
+          set -eu
+          mkdir -p vm-test
+          find binary/isolinux binary/boot/grub -maxdepth 3 -type f -print 2>/dev/null | sort | tee vm-test/boot-config-files.txt
+          grep -R -n -E 'boot=live|console=ttyS0|earlycon=uart' binary/isolinux binary/boot/grub 2>/dev/null | tee vm-test/generated-boot-entries.txt
+          grep -q 'boot=live' vm-test/generated-boot-entries.txt
+          grep -q 'console=ttyS0' vm-test/generated-boot-entries.txt
+          grep -q 'earlycon=uart' vm-test/generated-boot-entries.txt
+          echo "Generated BIOS/UEFI menu entries contain live boot and serial diagnostics."
+
+      - name: Boot-test ISO in QEMU (BIOS and UEFI)
+        run: |
+          set -eu
+          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO"
+          mkdir -p vm-test
+          boot_test() {
+            MODE="$1"
+            shift
+            LOG="vm-test/${MODE}.log"
+            MONITOR="vm-test/${MODE}.monitor"
+            SCREEN="vm-test/${MODE}-screen.ppm"
+            DEBUG="vm-test/${MODE}-qemu-debug.log"
+            VNC_DISPLAY=1
+            [ "$MODE" = "UEFI" ] && VNC_DISPLAY=2
+            rm -f "$LOG" "$MONITOR" "$SCREEN" "$DEBUG"
+            STATUS=0
+            timeout --signal=TERM 420s qemu-system-x86_64 \
+              -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga virtio \
+              -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
+              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d \
+              -display "vnc=127.0.0.1:${VNC_DISPLAY}" -serial "file:$LOG" \
+              -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
+              -no-reboot -d guest_errors,cpu_reset -D "$DEBUG" "$@" &
+            QEMU_PID=$!
+            # Capture the actual virtual display even when the guest has not configured serial output.
+            for attempt in $(seq 1 30); do
+              if [ -S "$MONITOR" ]; then break; fi
+              sleep 1
+            done
+            if [ -S "$MONITOR" ]; then
+              # Capture the menu, press Enter to launch the default Live system entry.
+              sleep 15
+              printf 'screendump %s\n' "vm-test/${MODE}-boot-menu.ppm" | socat - "UNIX-CONNECT:$MONITOR" || true
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR" || true
+              sleep 180
+              printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
+              # The NEBULA theme pre-fills the username. Tab moves focus to the password field.
+              printf 'sendkey tab\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 1
+              # QEMU sendkey treats hyphen-separated keys as a simultaneous chord, NOT a string.
+              # Type each password character separately so PAM receives "nebula" in order.
+              for KEY in n e b u l a; do
+                printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                sleep 0.35
+              done
+              sleep 1
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
+              # Allow authentication and Plasma X11 to finish starting.
+              sleep 90
+              DESKTOP_SCREEN="vm-test/${MODE}-desktop-screen.ppm"
+              printf 'screendump %s\n' "$DESKTOP_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
+              test -s "$DESKTOP_SCREEN"
+              # OCR must confirm that this is the desktop, not merely another login-screen capture.
+              tesseract "$DESKTOP_SCREEN" "vm-test/${MODE}-desktop-ocr" --psm 11 2>/dev/null
+              OCR_TEXT="vm-test/${MODE}-desktop-ocr.txt"
+              if grep -Eiq 'Prihl[aá]senie|Heslo|Pou[zž][ií]vate[lľ]' "$OCR_TEXT"; then
+                echo "$MODE remained on the SDDM login screen after the login attempt."
+                cat "$OCR_TEXT"
+                return 1
+              fi
+              if ! grep -Eiq 'NEBULA|FBULA|EBULA|DG OS|Activities|Aplik[aá]cie|Domov|Ko[sš]|Po[cč][ií]ta[cč]' "$OCR_TEXT"; then
+                echo "$MODE desktop screenshot did not contain expected NEBULA/desktop text."
+                cat "$OCR_TEXT"
+                return 1
+              fi
+              echo "NEBULA_DESKTOP_LOGIN_TEST=${MODE}_PASSED"
+              cat "$OCR_TEXT"
+            else
+              echo "$MODE QEMU monitor socket did not appear."
+            fi
+            wait "$QEMU_PID" || STATUS=$?
+            echo "$MODE QEMU exit status: $STATUS"
+            echo "--- $MODE serial log size ---"
+            wc -c "$LOG" || true
+            echo "--- $MODE screenshot ---"
+            ls -lh "$SCREEN" 2>/dev/null || true
+            echo "--- $MODE serial tail ---"
+            tail -n 100 "$LOG" || true
+            if sed -E 's/\\x1B\\[[0-9;]*[[:alpha:]]//g' "$LOG" > "vm-test/${MODE}-serial-clean.log"; then
+              if grep -q 'NEBULA live user is ready: nebula' "vm-test/${MODE}-serial-clean.log" && grep -q 'NEBULA_SDDM_GREETER_READY' "vm-test/${MODE}-serial-clean.log" && grep -q 'NEBULA_SDDM_THEME=nebula' "vm-test/${MODE}-serial-clean.log"; then
+                echo "$MODE boot reached the NEBULA branded SDDM login screen."
+                return 0
+              fi
+            fi
+            echo "$MODE boot did not confirm the NEBULA branded login screen; screenshot and firmware logs retained for diagnosis."
+            return 1
+          }
+          BIOS_STATUS=0
+          boot_test BIOS || BIOS_STATUS=$?
+          if [ -s /usr/share/OVMF/OVMF_CODE_4M.fd ] && [ -s /usr/share/OVMF/OVMF_VARS_4M.fd ]; then
+            OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.fd
+            OVMF_VARS_TEMPLATE=/usr/share/OVMF/OVMF_VARS_4M.fd
+          else
+            OVMF_CODE=/usr/share/OVMF/OVMF_CODE.fd
+            OVMF_VARS_TEMPLATE=/usr/share/OVMF/OVMF_VARS.fd
+          fi
+          test -s "$OVMF_CODE"
+          test -s "$OVMF_VARS_TEMPLATE"
+          cp "$OVMF_VARS_TEMPLATE" vm-test/OVMF_VARS.fd
+          UEFI_STATUS=0
+          boot_test UEFI \
+            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
+            -drive "if=pflash,format=raw,file=$PWD/vm-test/OVMF_VARS.fd" || UEFI_STATUS=$?
+          echo "BIOS test status: $BIOS_STATUS"
+          echo "UEFI test status: $UEFI_STATUS"
+          if [ "$BIOS_STATUS" -ne 0 ] || [ "$UEFI_STATUS" -ne 0 ]; then
+            echo "At least one firmware boot test failed; preserving serial, screen and QEMU diagnostics."
+            exit 1
+          fi
+          echo "BIOS and UEFI QEMU boot tests passed: branded SDDM login and OCR-verified NEBULA desktop session."
+
+      - name: Upload QEMU diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nebula-qemu-diagnostics
+          path: vm-test/*
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Calculate checksum
+        id: iso
+        run: |
+          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO"
+          sha256sum "$ISO" | tee SHA256SUMS
+          echo "path=$ISO" >> "$GITHUB_OUTPUT"
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dg-os-nebula-v2-iso
+          path: |
+            ${{ steps.iso.outputs.path }}
+            SHA256SUMS
+            ELTORITO.txt
+            build.log
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+ vm-test/squashfs-files.txt
+          grep -Eq '(^|/)usr/share/applications/nebula-installer.desktop        run: |
+          set -eu
+          mkdir -p vm-test
+          find binary/isolinux binary/boot/grub -maxdepth 3 -type f -print 2>/dev/null | sort | tee vm-test/boot-config-files.txt
+          grep -R -n -E 'boot=live|console=ttyS0|earlycon=uart' binary/isolinux binary/boot/grub 2>/dev/null | tee vm-test/generated-boot-entries.txt
+          grep -q 'boot=live' vm-test/generated-boot-entries.txt
+          grep -q 'console=ttyS0' vm-test/generated-boot-entries.txt
+          grep -q 'earlycon=uart' vm-test/generated-boot-entries.txt
+          echo "Generated BIOS/UEFI menu entries contain live boot and serial diagnostics."
+
+      - name: Boot-test ISO in QEMU (BIOS and UEFI)
+        run: |
+          set -eu
+          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO"
+          mkdir -p vm-test
+          boot_test() {
+            MODE="$1"
+            shift
+            LOG="vm-test/${MODE}.log"
+            MONITOR="vm-test/${MODE}.monitor"
+            SCREEN="vm-test/${MODE}-screen.ppm"
+            DEBUG="vm-test/${MODE}-qemu-debug.log"
+            VNC_DISPLAY=1
+            [ "$MODE" = "UEFI" ] && VNC_DISPLAY=2
+            rm -f "$LOG" "$MONITOR" "$SCREEN" "$DEBUG"
+            STATUS=0
+            timeout --signal=TERM 420s qemu-system-x86_64 \
+              -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga virtio \
+              -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
+              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d \
+              -display "vnc=127.0.0.1:${VNC_DISPLAY}" -serial "file:$LOG" \
+              -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
+              -no-reboot -d guest_errors,cpu_reset -D "$DEBUG" "$@" &
+            QEMU_PID=$!
+            # Capture the actual virtual display even when the guest has not configured serial output.
+            for attempt in $(seq 1 30); do
+              if [ -S "$MONITOR" ]; then break; fi
+              sleep 1
+            done
+            if [ -S "$MONITOR" ]; then
+              # Capture the menu, press Enter to launch the default Live system entry.
+              sleep 15
+              printf 'screendump %s\n' "vm-test/${MODE}-boot-menu.ppm" | socat - "UNIX-CONNECT:$MONITOR" || true
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR" || true
+              sleep 180
+              printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
+              # The NEBULA theme pre-fills the username. Tab moves focus to the password field.
+              printf 'sendkey tab\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 1
+              # QEMU sendkey treats hyphen-separated keys as a simultaneous chord, NOT a string.
+              # Type each password character separately so PAM receives "nebula" in order.
+              for KEY in n e b u l a; do
+                printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                sleep 0.35
+              done
+              sleep 1
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
+              # Allow authentication and Plasma X11 to finish starting.
+              sleep 90
+              DESKTOP_SCREEN="vm-test/${MODE}-desktop-screen.ppm"
+              printf 'screendump %s\n' "$DESKTOP_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
+              test -s "$DESKTOP_SCREEN"
+              # OCR must confirm that this is the desktop, not merely another login-screen capture.
+              tesseract "$DESKTOP_SCREEN" "vm-test/${MODE}-desktop-ocr" --psm 11 2>/dev/null
+              OCR_TEXT="vm-test/${MODE}-desktop-ocr.txt"
+              if grep -Eiq 'Prihl[aá]senie|Heslo|Pou[zž][ií]vate[lľ]' "$OCR_TEXT"; then
+                echo "$MODE remained on the SDDM login screen after the login attempt."
+                cat "$OCR_TEXT"
+                return 1
+              fi
+              if ! grep -Eiq 'NEBULA|FBULA|EBULA|DG OS|Activities|Aplik[aá]cie|Domov|Ko[sš]|Po[cč][ií]ta[cč]' "$OCR_TEXT"; then
+                echo "$MODE desktop screenshot did not contain expected NEBULA/desktop text."
+                cat "$OCR_TEXT"
+                return 1
+              fi
+              echo "NEBULA_DESKTOP_LOGIN_TEST=${MODE}_PASSED"
+              cat "$OCR_TEXT"
+            else
+              echo "$MODE QEMU monitor socket did not appear."
+            fi
+            wait "$QEMU_PID" || STATUS=$?
+            echo "$MODE QEMU exit status: $STATUS"
+            echo "--- $MODE serial log size ---"
+            wc -c "$LOG" || true
+            echo "--- $MODE screenshot ---"
+            ls -lh "$SCREEN" 2>/dev/null || true
+            echo "--- $MODE serial tail ---"
+            tail -n 100 "$LOG" || true
+            if sed -E 's/\\x1B\\[[0-9;]*[[:alpha:]]//g' "$LOG" > "vm-test/${MODE}-serial-clean.log"; then
+              if grep -q 'NEBULA live user is ready: nebula' "vm-test/${MODE}-serial-clean.log" && grep -q 'NEBULA_SDDM_GREETER_READY' "vm-test/${MODE}-serial-clean.log" && grep -q 'NEBULA_SDDM_THEME=nebula' "vm-test/${MODE}-serial-clean.log"; then
+                echo "$MODE boot reached the NEBULA branded SDDM login screen."
+                return 0
+              fi
+            fi
+            echo "$MODE boot did not confirm the NEBULA branded login screen; screenshot and firmware logs retained for diagnosis."
+            return 1
+          }
+          BIOS_STATUS=0
+          boot_test BIOS || BIOS_STATUS=$?
+          if [ -s /usr/share/OVMF/OVMF_CODE_4M.fd ] && [ -s /usr/share/OVMF/OVMF_VARS_4M.fd ]; then
+            OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.fd
+            OVMF_VARS_TEMPLATE=/usr/share/OVMF/OVMF_VARS_4M.fd
+          else
+            OVMF_CODE=/usr/share/OVMF/OVMF_CODE.fd
+            OVMF_VARS_TEMPLATE=/usr/share/OVMF/OVMF_VARS.fd
+          fi
+          test -s "$OVMF_CODE"
+          test -s "$OVMF_VARS_TEMPLATE"
+          cp "$OVMF_VARS_TEMPLATE" vm-test/OVMF_VARS.fd
+          UEFI_STATUS=0
+          boot_test UEFI \
+            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
+            -drive "if=pflash,format=raw,file=$PWD/vm-test/OVMF_VARS.fd" || UEFI_STATUS=$?
+          echo "BIOS test status: $BIOS_STATUS"
+          echo "UEFI test status: $UEFI_STATUS"
+          if [ "$BIOS_STATUS" -ne 0 ] || [ "$UEFI_STATUS" -ne 0 ]; then
+            echo "At least one firmware boot test failed; preserving serial, screen and QEMU diagnostics."
+            exit 1
+          fi
+          echo "BIOS and UEFI QEMU boot tests passed: branded SDDM login and OCR-verified NEBULA desktop session."
+
+      - name: Upload QEMU diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nebula-qemu-diagnostics
+          path: vm-test/*
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Calculate checksum
+        id: iso
+        run: |
+          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO"
+          sha256sum "$ISO" | tee SHA256SUMS
+          echo "path=$ISO" >> "$GITHUB_OUTPUT"
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dg-os-nebula-v2-iso
+          path: |
+            ${{ steps.iso.outputs.path }}
+            SHA256SUMS
+            ELTORITO.txt
+            build.log
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+ vm-test/squashfs-files.txt
+          grep -Eq '(^|/)etc/calamares/settings.conf        run: |
+          set -eu
+          mkdir -p vm-test
+          find binary/isolinux binary/boot/grub -maxdepth 3 -type f -print 2>/dev/null | sort | tee vm-test/boot-config-files.txt
+          grep -R -n -E 'boot=live|console=ttyS0|earlycon=uart' binary/isolinux binary/boot/grub 2>/dev/null | tee vm-test/generated-boot-entries.txt
+          grep -q 'boot=live' vm-test/generated-boot-entries.txt
+          grep -q 'console=ttyS0' vm-test/generated-boot-entries.txt
+          grep -q 'earlycon=uart' vm-test/generated-boot-entries.txt
+          echo "Generated BIOS/UEFI menu entries contain live boot and serial diagnostics."
+
+      - name: Boot-test ISO in QEMU (BIOS and UEFI)
+        run: |
+          set -eu
+          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO"
+          mkdir -p vm-test
+          boot_test() {
+            MODE="$1"
+            shift
+            LOG="vm-test/${MODE}.log"
+            MONITOR="vm-test/${MODE}.monitor"
+            SCREEN="vm-test/${MODE}-screen.ppm"
+            DEBUG="vm-test/${MODE}-qemu-debug.log"
+            VNC_DISPLAY=1
+            [ "$MODE" = "UEFI" ] && VNC_DISPLAY=2
+            rm -f "$LOG" "$MONITOR" "$SCREEN" "$DEBUG"
+            STATUS=0
+            timeout --signal=TERM 420s qemu-system-x86_64 \
+              -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga virtio \
+              -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
+              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d \
+              -display "vnc=127.0.0.1:${VNC_DISPLAY}" -serial "file:$LOG" \
+              -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
+              -no-reboot -d guest_errors,cpu_reset -D "$DEBUG" "$@" &
+            QEMU_PID=$!
+            # Capture the actual virtual display even when the guest has not configured serial output.
+            for attempt in $(seq 1 30); do
+              if [ -S "$MONITOR" ]; then break; fi
+              sleep 1
+            done
+            if [ -S "$MONITOR" ]; then
+              # Capture the menu, press Enter to launch the default Live system entry.
+              sleep 15
+              printf 'screendump %s\n' "vm-test/${MODE}-boot-menu.ppm" | socat - "UNIX-CONNECT:$MONITOR" || true
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR" || true
+              sleep 180
+              printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
+              # The NEBULA theme pre-fills the username. Tab moves focus to the password field.
+              printf 'sendkey tab\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 1
+              # QEMU sendkey treats hyphen-separated keys as a simultaneous chord, NOT a string.
+              # Type each password character separately so PAM receives "nebula" in order.
+              for KEY in n e b u l a; do
+                printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                sleep 0.35
+              done
+              sleep 1
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
+              # Allow authentication and Plasma X11 to finish starting.
+              sleep 90
+              DESKTOP_SCREEN="vm-test/${MODE}-desktop-screen.ppm"
+              printf 'screendump %s\n' "$DESKTOP_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
+              test -s "$DESKTOP_SCREEN"
+              # OCR must confirm that this is the desktop, not merely another login-screen capture.
+              tesseract "$DESKTOP_SCREEN" "vm-test/${MODE}-desktop-ocr" --psm 11 2>/dev/null
+              OCR_TEXT="vm-test/${MODE}-desktop-ocr.txt"
+              if grep -Eiq 'Prihl[aá]senie|Heslo|Pou[zž][ií]vate[lľ]' "$OCR_TEXT"; then
+                echo "$MODE remained on the SDDM login screen after the login attempt."
+                cat "$OCR_TEXT"
+                return 1
+              fi
+              if ! grep -Eiq 'NEBULA|FBULA|EBULA|DG OS|Activities|Aplik[aá]cie|Domov|Ko[sš]|Po[cč][ií]ta[cč]' "$OCR_TEXT"; then
+                echo "$MODE desktop screenshot did not contain expected NEBULA/desktop text."
+                cat "$OCR_TEXT"
+                return 1
+              fi
+              echo "NEBULA_DESKTOP_LOGIN_TEST=${MODE}_PASSED"
+              cat "$OCR_TEXT"
+            else
+              echo "$MODE QEMU monitor socket did not appear."
+            fi
+            wait "$QEMU_PID" || STATUS=$?
+            echo "$MODE QEMU exit status: $STATUS"
+            echo "--- $MODE serial log size ---"
+            wc -c "$LOG" || true
+            echo "--- $MODE screenshot ---"
+            ls -lh "$SCREEN" 2>/dev/null || true
+            echo "--- $MODE serial tail ---"
+            tail -n 100 "$LOG" || true
+            if sed -E 's/\\x1B\\[[0-9;]*[[:alpha:]]//g' "$LOG" > "vm-test/${MODE}-serial-clean.log"; then
+              if grep -q 'NEBULA live user is ready: nebula' "vm-test/${MODE}-serial-clean.log" && grep -q 'NEBULA_SDDM_GREETER_READY' "vm-test/${MODE}-serial-clean.log" && grep -q 'NEBULA_SDDM_THEME=nebula' "vm-test/${MODE}-serial-clean.log"; then
+                echo "$MODE boot reached the NEBULA branded SDDM login screen."
+                return 0
+              fi
+            fi
+            echo "$MODE boot did not confirm the NEBULA branded login screen; screenshot and firmware logs retained for diagnosis."
+            return 1
+          }
+          BIOS_STATUS=0
+          boot_test BIOS || BIOS_STATUS=$?
+          if [ -s /usr/share/OVMF/OVMF_CODE_4M.fd ] && [ -s /usr/share/OVMF/OVMF_VARS_4M.fd ]; then
+            OVMF_CODE=/usr/share/OVMF/OVMF_CODE_4M.fd
+            OVMF_VARS_TEMPLATE=/usr/share/OVMF/OVMF_VARS_4M.fd
+          else
+            OVMF_CODE=/usr/share/OVMF/OVMF_CODE.fd
+            OVMF_VARS_TEMPLATE=/usr/share/OVMF/OVMF_VARS.fd
+          fi
+          test -s "$OVMF_CODE"
+          test -s "$OVMF_VARS_TEMPLATE"
+          cp "$OVMF_VARS_TEMPLATE" vm-test/OVMF_VARS.fd
+          UEFI_STATUS=0
+          boot_test UEFI \
+            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
+            -drive "if=pflash,format=raw,file=$PWD/vm-test/OVMF_VARS.fd" || UEFI_STATUS=$?
+          echo "BIOS test status: $BIOS_STATUS"
+          echo "UEFI test status: $UEFI_STATUS"
+          if [ "$BIOS_STATUS" -ne 0 ] || [ "$UEFI_STATUS" -ne 0 ]; then
+            echo "At least one firmware boot test failed; preserving serial, screen and QEMU diagnostics."
+            exit 1
+          fi
+          echo "BIOS and UEFI QEMU boot tests passed: branded SDDM login and OCR-verified NEBULA desktop session."
+
+      - name: Upload QEMU diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nebula-qemu-diagnostics
+          path: vm-test/*
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Calculate checksum
+        id: iso
+        run: |
+          ISO="$(find . -maxdepth 3 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO"
+          sha256sum "$ISO" | tee SHA256SUMS
+          echo "path=$ISO" >> "$GITHUB_OUTPUT"
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dg-os-nebula-v2-iso
+          path: |
+            ${{ steps.iso.outputs.path }}
+            SHA256SUMS
+            ELTORITO.txt
+            build.log
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+ vm-test/squashfs-files.txt
+          grep -Eq '(^|/)usr/lib/calamares/modules/.*partition' vm-test/squashfs-files.txt
+          grep -Eq '(^|/)usr/lib/calamares/modules/.*mount' vm-test/squashfs-files.txt
+          grep -Eq '(^|/)usr/lib/calamares/modules/.*bootloader' vm-test/squashfs-files.txt
+          echo "Calamares executable, NEBULA launcher, settings and core disk/bootloader modules are present in the live filesystem."
+          mkdir -p vm-test/calamares-check
+          unsquashfs -f -d vm-test/calamares-check "$SQUASHFS" etc/calamares/settings.conf usr/share/applications/nebula-installer.desktop
+          grep -q 'calamares' vm-test/calamares-check/usr/share/applications/nebula-installer.desktop
+          test -s vm-test/calamares-check/etc/calamares/settings.conf
+
       - name: Verify generated bootloader kernel arguments
         run: |
           set -eu
