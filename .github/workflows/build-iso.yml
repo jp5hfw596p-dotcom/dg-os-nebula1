@@ -198,6 +198,25 @@ jobs:
           fi
           cat build.log
 
+      - name: Inspect Calamares installer payload and configuration
+        run: |
+          set -eu
+          SQUASHFS="binary/live/filesystem.squashfs"
+          test -s "$SQUASHFS"
+          mkdir -p vm-test/calamares-inspect
+          # Inspect the built live filesystem without booting or modifying the ISO.
+          unsquashfs -cat "$SQUASHFS" etc/calamares/settings.conf > vm-test/calamares-settings.conf
+          test -s vm-test/calamares-settings.conf
+          echo "--- Calamares settings.conf ---"
+          cat vm-test/calamares-settings.conf
+          echo "--- Calamares branding directories ---"
+          unsquashfs -ll "$SQUASHFS" | grep -E 'etc/calamares/branding|usr/share/calamares/branding' | tee vm-test/calamares-branding-files.txt
+          echo "--- Installer executable candidates ---"
+          unsquashfs -ll "$SQUASHFS" | grep -E 'usr/bin/calamares($|-)|usr/share/applications/nebula-installer.desktop' | tee vm-test/calamares-executables.txt
+          grep -q 'modules' vm-test/calamares-settings.conf
+          grep -q 'branding' vm-test/calamares-settings.conf
+          echo "Calamares settings and payload inspection passed."
+
       - name: Verify BIOS and UEFI boot entries
         run: |
           set -eu
