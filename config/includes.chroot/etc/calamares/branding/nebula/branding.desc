@@ -16,8 +16,8 @@ strings:
   productUrl: "https://github.com/jp5hfw596p-dotcom/dg-os-nebula1"
   supportUrl: "https://github.com/jp5hfw596p-dotcom/dg-os-nebula1/issues"
 images:
-  productIcon: "nebula-icon.svg"
-  productLogo: "nebula-icon.svg"
+  productIcon: "nebula-icon.png"
+  productLogo: "nebula-icon.png"
   productWelcome: "nebula-welcome.svg"
   productWallpaper: "nebula-wallpaper.svg"
 style:
