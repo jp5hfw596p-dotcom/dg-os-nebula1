@@ -1,9 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
 <defs>
- <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00eaff"/><stop offset=".52" stop-color="#247bff"/><stop offset="1" stop-color="#d52cff"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00eaff"/><stop offset=".48" stop-color="#367cff"/><stop offset="1" stop-color="#e33cff"/></linearGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#9edcff"/><stop offset=".72" stop-color="#6b76bd"/><stop offset="1" stop-color="#f2dfff"/></linearGradient>
+ <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<circle cx="64" cy="64" r="56" fill="#030b22" stroke="url(#ring)" stroke-width="5" filter="url(#glow)"/>
-<path d="M27 80C34 49 48 32 67 34C84 36 94 52 96 69C97 81 88 94 74 96C59 98 48 88 48 75C48 63 58 54 69 55C79 56 85 64 84 73" fill="none" stroke="url(#ring)" stroke-width="8" stroke-linecap="round" filter="url(#glow)"/>
-<path d="M38 85L60 45L83 85" fill="none" stroke="#dffaff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>
+<circle cx="64" cy="55" r="48" fill="#03091e" fill-opacity=".92" stroke="url(#ring)" stroke-width="5" filter="url(#glow)"/>
+<ellipse cx="64" cy="55" rx="61" ry="17" transform="rotate(-17 64 55)" fill="none" stroke="url(#ring)" stroke-width="5.5" filter="url(#glow)"/>
+<text x="64" y="67" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="35" font-weight="900" font-style="italic" letter-spacing="-3" fill="url(#metal)" stroke="#101c4b" stroke-width="1.2" paint-order="stroke">DG</text>
+<text x="64" y="119" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="43" font-weight="900" font-style="italic" fill="url(#ring)" stroke="#10102c" stroke-width="1.4" paint-order="stroke" filter="url(#glow)">N</text>
 </svg>
