@@ -216,7 +216,7 @@ jobs:
               printf 'screendump %s\n' "$DESKTOP_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$DESKTOP_SCREEN"
               # OCR must confirm that this is the desktop, not merely another login-screen capture.
-              tesseract "$DESKTOP_SCREEN" "vm-test/${MODE}-desktop-ocr" 2>/dev/null
+              tesseract "$DESKTOP_SCREEN" "vm-test/${MODE}-desktop-ocr" --psm 11 2>/dev/null
               OCR_TEXT="vm-test/${MODE}-desktop-ocr.txt"
               if grep -Eiq 'Prihl[aá]senie|Heslo|Pou[zž][ií]vate[lľ]' "$OCR_TEXT"; then
                 echo "$MODE remained on the SDDM login screen after the login attempt."
