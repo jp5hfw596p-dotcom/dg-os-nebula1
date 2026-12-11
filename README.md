@@ -35,3 +35,4 @@ A successful CI run is still not a substitute for testing on target PCs. Graphic
 - Secure Boot is requested in automatic mode; its actual presence must still be tested on hardware.
 - Do not install on a computer containing important data until the installer has been tested on a disposable virtual disk.
 - This project is not affiliated with Debian or KDE.
+
