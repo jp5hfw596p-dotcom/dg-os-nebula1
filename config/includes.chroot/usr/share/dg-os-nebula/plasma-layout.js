@@ -1,42 +1,44 @@
-// DG OS NEBULA — Plasma desktop layout matching the approved reference.
+// DG OS NEBULA — Plasma 6 panel layout matching the approved reference.
 var oldPanels = panels();
-for (var i = oldPanels.length - 1; i >= 0; --i) {
-    oldPanels[i].remove();
-}
+for (var i = oldPanels.length - 1; i >= 0; --i) oldPanels[i].remove();
 
-var nebulaPanel = new Panel();
-nebulaPanel.location = "bottom";
-nebulaPanel.height = 58;
-nebulaPanel.alignment = "center";
-nebulaPanel.floating = true;
+var panel = new Panel();
+panel.location = "bottom";
+panel.height = 48;
+panel.alignment = "center";
+panel.floating = true;
 
-var menu = nebulaPanel.addWidget("org.kde.plasma.kickoff");
+var menu = panel.addWidget("org.kde.plasma.kickoff");
 menu.currentConfigGroup = ["General"];
 menu.writeConfig("icon", "dg-os-nebula");
+menu.writeConfig("showAppsByName", true);
 
-var leftSpacer = nebulaPanel.addWidget("org.kde.plasma.panelspacer");
+var leftSpacer = panel.addWidget("org.kde.plasma.panelspacer");
 leftSpacer.currentConfigGroup = ["General"];
 leftSpacer.writeConfig("expanding", true);
 
-var tasks = nebulaPanel.addWidget("org.kde.plasma.icontasks");
+var tasks = panel.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
-    "applications:org.kde.dolphin.desktop",
-    "applications:firefox-esr.desktop",
-    "applications:org.kde.discover.desktop",
-    "applications:org.kde.elisa.desktop",
-    "applications:org.kde.kate.desktop",
-    "applications:org.kde.konsole.desktop",
-    "applications:systemsettings.desktop"
+  "applications:org.kde.dolphin.desktop",
+  "applications:firefox-esr.desktop",
+  "applications:org.kde.discover.desktop",
+  "applications:vlc.desktop",
+  "applications:org.kde.gwenview.desktop",
+  "applications:org.kde.kate.desktop",
+  "applications:org.kde.konsole.desktop",
+  "applications:systemsettings.desktop"
 ].join(","));
+tasks.writeConfig("showOnlyCurrentDesktop", false);
+tasks.writeConfig("showOnlyCurrentActivity", false);
 
-var rightSpacer = nebulaPanel.addWidget("org.kde.plasma.panelspacer");
+var rightSpacer = panel.addWidget("org.kde.plasma.panelspacer");
 rightSpacer.currentConfigGroup = ["General"];
 rightSpacer.writeConfig("expanding", true);
 
-nebulaPanel.addWidget("org.kde.plasma.systemtray");
-
-var clock = nebulaPanel.addWidget("org.kde.plasma.digitalclock");
+panel.addWidget("org.kde.plasma.systemtray");
+var clock = panel.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
 clock.writeConfig("showDate", true);
 clock.writeConfig("use24hFormat", true);
+clock.writeConfig("dateFormat", "shortDate");
