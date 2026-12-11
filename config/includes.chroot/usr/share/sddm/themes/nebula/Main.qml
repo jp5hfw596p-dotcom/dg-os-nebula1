@@ -26,24 +26,27 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         anchors.topMargin: root.height * 0.025
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: "transparent"
+            border.width: 3
+            border.color: "#38bfff"
+            opacity: 0.55
+            SequentialAnimation on opacity {
+                loops: Animation.Infinite
+                NumberAnimation { to: 0.95; duration: 2200; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0.35; duration: 2200; easing.type: Easing.InOutSine }
+            }
+        }
         Image {
             id: emblem
             anchors.fill: parent
             source: "file:///usr/share/icons/hicolor/512x512/apps/dg-os-nebula.png"
             fillMode: Image.PreserveAspectFit
             smooth: true
-            opacity: 0.92
-            scale: 0.96
-            SequentialAnimation on scale {
-                loops: Animation.Infinite
-                NumberAnimation { to: 1.015; duration: 2400; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 0.96; duration: 2400; easing.type: Easing.InOutSine }
-            }
-            SequentialAnimation on opacity {
-                loops: Animation.Infinite
-                NumberAnimation { to: 1.0; duration: 2400; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 0.82; duration: 2400; easing.type: Easing.InOutSine }
-            }
+            opacity: 1.0
+            scale: 1.0
         }
     }
 
