@@ -8,23 +8,50 @@ Rectangle {
     focus: true
 
     Image {
+        id: nebulaBackground
         anchors.fill: parent
         source: "background.svg"
         fillMode: Image.PreserveAspectCrop
         asynchronous: false
+        opacity: 0.96
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#55030a1b"
+    Rectangle { anchors.fill: parent; color: "#55030a1b" }
+
+    // Subtle animated orbital light on the login screen.
+    Item {
+        id: brand
+        width: 250
+        height: 250
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: root.height * 0.025
+        Image {
+            id: emblem
+            anchors.fill: parent
+            source: "file:///usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg"
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            opacity: 0.92
+            scale: 0.96
+            SequentialAnimation on scale {
+                loops: Animation.Infinite
+                NumberAnimation { to: 1.015; duration: 2400; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0.96; duration: 2400; easing.type: Easing.InOutSine }
+            }
+            SequentialAnimation on opacity {
+                loops: Animation.Infinite
+                NumberAnimation { to: 1.0; duration: 2400; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0.82; duration: 2400; easing.type: Easing.InOutSine }
+            }
+        }
     }
 
     Column {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: parent.height * 0.075
+        anchors.topMargin: parent.height * 0.255
         spacing: 5
-
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "DG OS"
@@ -44,6 +71,11 @@ Rectangle {
             width: 300
             height: 2
             color: "#35aaff"
+            SequentialAnimation on opacity {
+                loops: Animation.Infinite
+                NumberAnimation { to: 0.35; duration: 1800 }
+                NumberAnimation { to: 1.0; duration: 1800 }
+            }
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -59,46 +91,47 @@ Rectangle {
         width: Math.min(470, root.width * 0.88)
         height: 370
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: 125
         radius: 22
         color: "#e607152f"
         border.width: 1
         border.color: "#805d9dff"
+        opacity: 0
+        Component.onCompleted: panelOpacity.start()
+        NumberAnimation {
+            id: panelOpacity
+            target: panel
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: 850
+            easing.type: Easing.OutCubic
+        }
 
         Column {
             anchors.fill: parent
             anchors.margins: 34
             spacing: 14
-
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "Prihlásenie"
                 color: "white"
                 font.pixelSize: 28
             }
-
             Rectangle {
-                width: parent.width
-                height: 48
-                radius: 8
-                color: "#6507142d"
-                border.color: "#806da8e8"
+                width: parent.width; height: 48; radius: 8
+                color: "#6507142d"; border.color: "#806da8e8"
                 TextInput {
                     id: username
                     anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 14
+                    anchors.leftMargin: 14; anchors.rightMargin: 14
                     verticalAlignment: TextInput.AlignVCenter
                     text: (userModel.lastUser && userModel.lastUser.length > 0) ? userModel.lastUser : "nebula"
-                    color: "white"
-                    font.pixelSize: 17
-                    selectByMouse: true
-                    focus: true
+                    color: "white"; font.pixelSize: 17; selectByMouse: true; focus: true
                     Text {
-                        anchors.fill: parent
-                        verticalAlignment: Text.AlignVCenter
+                        anchors.fill: parent; verticalAlignment: Text.AlignVCenter
                         text: username.text.length === 0 ? "Používateľ" : ""
-                        color: "#a9b8d1"
-                        font.pixelSize: 17
+                        color: "#a9b8d1"; font.pixelSize: 17
                         visible: username.text.length === 0
                     }
                     KeyNavigation.tab: password
@@ -106,49 +139,36 @@ Rectangle {
                     Keys.onReturnPressed: password.forceActiveFocus()
                 }
             }
-
             Rectangle {
-                width: parent.width
-                height: 48
-                radius: 8
-                color: "#6507142d"
-                border.color: "#806da8e8"
+                width: parent.width; height: 48; radius: 8
+                color: "#6507142d"; border.color: "#806da8e8"
                 TextInput {
                     id: password
                     anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 14
+                    anchors.leftMargin: 14; anchors.rightMargin: 14
                     verticalAlignment: TextInput.AlignVCenter
-                    color: "white"
-                    font.pixelSize: 17
+                    color: "white"; font.pixelSize: 17
                     echoMode: TextInput.Password
                     KeyNavigation.backtab: username
                     selectByMouse: true
                     Text {
-                        anchors.fill: parent
-                        verticalAlignment: Text.AlignVCenter
+                        anchors.fill: parent; verticalAlignment: Text.AlignVCenter
                         text: password.text.length === 0 ? "Heslo" : ""
-                        color: "#a9b8d1"
-                        font.pixelSize: 17
+                        color: "#a9b8d1"; font.pixelSize: 17
                         visible: password.text.length === 0
                     }
                     Keys.onReturnPressed: sddm.login(username.text, password.text, sessionModel.lastIndex)
                 }
             }
-
             Text {
                 id: message
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 text: root.loginMessage
-                color: "#ffb8c5"
-                font.pixelSize: 13
+                color: "#ffb8c5"; font.pixelSize: 13
             }
-
             Rectangle {
-                width: parent.width
-                height: 50
-                radius: 25
+                width: parent.width; height: 50; radius: 25
                 gradient: Gradient {
                     GradientStop { position: 0; color: "#087dff" }
                     GradientStop { position: 1; color: "#5630d9" }
@@ -157,29 +177,22 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: "Prihlásiť sa   ›"
-                    color: "white"
-                    font.pixelSize: 19
-                    font.bold: true
+                    color: "white"; font.pixelSize: 19; font.bold: true
                 }
                 MouseArea {
                     anchors.fill: parent
                     onClicked: sddm.login(username.text, password.text, sessionModel.lastIndex)
                 }
             }
-
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 24
                 Text {
-                    text: "Reštartovať"
-                    color: "#dbeaff"
-                    font.pixelSize: 14
+                    text: "Reštartovať"; color: "#dbeaff"; font.pixelSize: 14
                     MouseArea { anchors.fill: parent; onClicked: sddm.reboot() }
                 }
                 Text {
-                    text: "Vypnúť"
-                    color: "#dbeaff"
-                    font.pixelSize: 14
+                    text: "Vypnúť"; color: "#dbeaff"; font.pixelSize: 14
                     MouseArea { anchors.fill: parent; onClicked: sddm.powerOff() }
                 }
             }
