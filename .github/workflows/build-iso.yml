@@ -92,6 +92,7 @@ jobs:
           print(f"Installed original logo from {SOURCE}; source dimensions={w}x{h}; wallpaper overlay={logo.width}x{logo.height}")
           PY
           test -s config/includes.chroot/usr/share/icons/hicolor/512x512/apps/dg-os-nebula.png
+          cp config/includes.chroot/usr/share/icons/hicolor/512x512/apps/dg-os-nebula.png config/includes.chroot/etc/calamares/branding/nebula/nebula-icon.png
           test -s config/includes.chroot/usr/share/backgrounds/dg-os-nebula-wallpaper.jpg
 
       - name: Configure Debian live-build
