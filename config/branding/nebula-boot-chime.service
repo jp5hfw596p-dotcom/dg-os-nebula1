@@ -1,0 +1,13 @@
+[Unit]
+Description=DG OS NEBULA startup sound effect
+After=display-manager.service sound.target
+Wants=sound.target
+ConditionPathExists=/usr/share/sounds/dg-os-nebula/boot-chime.wav
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/aplay -q -D default /usr/share/sounds/dg-os-nebula/boot-chime.wav
+TimeoutStartSec=8
+
+[Install]
+WantedBy=graphical.target

@@ -39,6 +39,32 @@ Rectangle {
                 NumberAnimation { to: 0.35; duration: 2200; easing.type: Easing.InOutSine }
             }
         }
+        Item {
+            id: orbitingLight
+            anchors.fill: parent
+            Rectangle {
+                width: 14
+                height: 14
+                radius: 7
+                x: (brand.width - width) / 2
+                y: 1
+                color: "#56efff"
+                border.width: 2
+                border.color: "#d8ffff"
+                SequentialAnimation on opacity {
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 1.0; duration: 900 }
+                    NumberAnimation { to: 0.42; duration: 900 }
+                }
+            }
+            RotationAnimation on rotation {
+                loops: Animation.Infinite
+                from: 0
+                to: 360
+                duration: 5200
+                direction: RotationAnimation.Clockwise
+            }
+        }
         Image {
             id: emblem
             anchors.fill: parent

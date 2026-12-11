@@ -95,6 +95,14 @@ jobs:
           cp config/includes.chroot/usr/share/icons/hicolor/512x512/apps/dg-os-nebula.png config/includes.chroot/etc/calamares/branding/nebula/nebula-icon.png
           test -s config/includes.chroot/usr/share/backgrounds/dg-os-nebula-wallpaper.jpg
 
+      - name: Install original NEBULA startup sound effect
+        run: |
+          set -eu
+          install -D -m 0644 assets/audio/nebula-boot-chime.wav config/includes.chroot/usr/share/sounds/dg-os-nebula/boot-chime.wav
+          install -D -m 0644 config/branding/nebula-boot-chime.service config/includes.chroot/etc/systemd/system/nebula-boot-chime.service
+          test -s config/includes.chroot/usr/share/sounds/dg-os-nebula/boot-chime.wav
+          test -s config/includes.chroot/etc/systemd/system/nebula-boot-chime.service
+
       - name: Configure Debian live-build
         run: |
           lb config \

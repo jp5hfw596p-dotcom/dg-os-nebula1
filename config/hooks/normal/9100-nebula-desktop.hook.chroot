@@ -159,6 +159,13 @@ for THEME in Original Dark Purple Light; do
   test -s "$COLOR_DIR/NEBULA-${THEME}.colors"
 done
 
+# Play the original NEBULA startup chime once when the graphical login is ready.
+test -s /usr/share/sounds/dg-os-nebula/boot-chime.wav
+test -s /etc/systemd/system/nebula-boot-chime.service
+mkdir -p /etc/systemd/system/graphical.target.wants
+ln -sfn ../nebula-boot-chime.service /etc/systemd/system/graphical.target.wants/nebula-boot-chime.service
+test -L /etc/systemd/system/graphical.target.wants/nebula-boot-chime.service
+
 # Ensure SDDM is the display manager and the system boots graphically.
 SDDM_UNIT=""
 for UNIT in /lib/systemd/system/sddm.service /usr/lib/systemd/system/sddm.service; do
