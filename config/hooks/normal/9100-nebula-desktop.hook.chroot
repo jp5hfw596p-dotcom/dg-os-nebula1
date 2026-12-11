@@ -81,7 +81,8 @@ grep -q 'plugin=org.kde.panel' "$SKEL_DESKTOP"
 grep -q 'plugin=org.kde.plasma.kickoff' "$SKEL_DESKTOP"
 grep -q 'icon=dg-os-nebula' "$SKEL_DESKTOP"
 grep -q 'Image=file:///usr/share/backgrounds/dg-os-nebula-wallpaper.jpg' "$SKEL_DESKTOP"
-test -s /usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg
+test -s /usr/share/icons/hicolor/512x512/apps/dg-os-nebula.png
+test -s /etc/calamares/branding/nebula/nebula-icon.png
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
