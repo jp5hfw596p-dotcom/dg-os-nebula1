@@ -33,10 +33,36 @@ jobs:
             syslinux-common syslinux-utils isolinux \
             grub-pc-bin grub-efi-amd64-bin grub-efi-ia32-bin \
             mtools dosfstools rsync ca-certificates \
-            firmware-linux-free qemu-system-x86 ovmf socat librsvg2-bin fonts-dejavu-core tesseract-ocr
+            firmware-linux-free qemu-system-x86 ovmf socat librsvg2-bin fonts-dejavu-core tesseract-ocr python3-pil
 
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Composite DG OS NEBULA emblem onto the desktop wallpaper
+        run: |
+          set -eu
+          WALLPAPER="config/includes.chroot/usr/share/backgrounds/dg-os-nebula-wallpaper.jpg"
+          LOGO="config/includes.chroot/usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg"
+          test -s "$WALLPAPER"
+          test -s "$LOGO"
+          rsvg-convert -w 420 -h 420 "$LOGO" > /tmp/nebula-wallpaper-logo.png
+          python3 - <<'PY'
+          from PIL import Image
+          wallpaper_path = "config/includes.chroot/usr/share/backgrounds/dg-os-nebula-wallpaper.jpg"
+          logo_path = "/tmp/nebula-wallpaper-logo.png"
+          base = Image.open(wallpaper_path).convert("RGBA")
+          logo = Image.open(logo_path).convert("RGBA")
+          target_width = int(base.width * 0.235)
+          target_height = int(base.height * 0.38)
+          logo.thumbnail((target_width, target_height), Image.Resampling.LANCZOS)
+          x = (base.width - logo.width) // 2
+          y = int(base.height * 0.38 - logo.height / 2)
+          base.alpha_composite(logo, (x, y))
+          base.convert("RGB").save(wallpaper_path, "JPEG", quality=95, optimize=True)
+          print(f"Added DG orbital emblem with N to wallpaper at {logo.width}x{logo.height}, position {x},{y}")
+          PY
+          test -s "$WALLPAPER"
+          echo "NEBULA wallpaper branded with the DG orbital emblem and N."
 
       - name: Configure Debian live-build
         run: |
