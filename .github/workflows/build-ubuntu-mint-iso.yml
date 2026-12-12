@@ -90,6 +90,44 @@ jobs:
         run: |
           set -eu
           sudo apt-get install -y --no-install-recommends build-essential debhelper dpkg-dev git
+          # Ubuntu Noble no longer ships the legacy Oneiric syslinux theme packages.
+          # Use live-build's bundled theme and bypass only its obsolete Ubuntu gfxboot overlay.
+          sudo python3 - <<'PY'
+          from pathlib import Path
+          path = Path("/usr/lib/live/build/lb_binary_syslinux")
+          source = path.read_text()
+          old = '''\t\t\tcase "${LB_MODE}" in
+          \t\t\t\tubuntu)
+          \t\t\t\t\tChroot chroot "tar xfz /usr/share/gfxboot-theme-ubuntu/bootlogo.tar.gz -C /root/$(basename ${_SOURCE}).tmp"
+          \t\t\t\t;;
+          \t\t\tesac'''
+          new = '''\t\t\tif [ "${LB_SYSLINUX_THEME}" != "live-build" ]; then
+          \t\t\t\tcase "${LB_MODE}" in
+          \t\t\t\t\tubuntu)
+          \t\t\t\t\t\tChroot chroot "tar xfz /usr/share/gfxboot-theme-ubuntu/bootlogo.tar.gz -C /root/$(basename ${_SOURCE}).tmp"
+          \t\t\t\t\t;;
+          \t\t\t\tesac
+          \t\t\tfi'''
+          if old not in source:
+              raise SystemExit("Could not locate Ubuntu gfxboot overlay in live-build")
+          source = source.replace(old, new, 1)
+          old2 = '''\t\t\tcase "${LB_MODE}" in
+          \t\t\t\tubuntu)
+          \t\t\t\t\ttar xfz /usr/share/gfxboot-theme-ubuntu/bootlogo.tar.gz -C ${_TARGET}
+          \t\t\t\t;;
+          \t\t\tesac'''
+          new2 = '''\t\t\tif [ "${LB_SYSLINUX_THEME}" != "live-build" ]; then
+          \t\t\t\tcase "${LB_MODE}" in
+          \t\t\t\t\tubuntu)
+          \t\t\t\t\t\ttar xfz /usr/share/gfxboot-theme-ubuntu/bootlogo.tar.gz -C ${_TARGET}
+          \t\t\t\t\t;;
+          \t\t\t\tesac
+          \t\t\tfi'''
+          if old2 not in source:
+              raise SystemExit("Could not locate second Ubuntu gfxboot overlay in live-build")
+          source = source.replace(old2, new2, 1)
+          path.write_text(source)
+          PY
           git clone https://github.com/linuxmint/live-installer.git upstream-live-installer
           cd upstream-live-installer
           git checkout c752e25dec4c970ba0b2748551490d7ec7698b60
@@ -165,6 +203,7 @@ jobs:
             --archive-areas "main universe restricted multiverse" \
             --binary-images iso-hybrid \
             --bootloader syslinux \
+            --syslinux-theme live-build \
             --initramfs casper \
             --debian-installer false \
             --linux-packages linux-image \
