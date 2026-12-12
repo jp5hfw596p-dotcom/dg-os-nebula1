@@ -97,6 +97,18 @@ jobs:
           sed -i 's/circle-flags-svg,/iso-flags-svg,/' debian/control
           sed -i 's|/usr/share/circle-flags-svg/{filename}.svg|/usr/share/iso-flags-svg/country-4x3/{filename}.svg|' usr/lib/live-installer/main.py
           sed -i 's/"united_nations"/"_united_nations"/' usr/lib/live-installer/main.py
+          # Make Ubuntu identification explicit: the Mint installer must use its /cdrom/casper backend.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("usr/lib/live-installer/main.py")
+          source = path.read_text()
+          old = 'IS_MINT = os.path.exists("/usr/share/doc/ubuntu-system-adjustments/copyright") or "ubuntu" in distro.like()'
+          new = 'IS_MINT = distro.id() == "ubuntu" or os.path.exists("/usr/share/doc/ubuntu-system-adjustments/copyright") or "ubuntu" in distro.like()'
+          if old not in source:
+              raise SystemExit("Could not locate the pinned upstream Ubuntu/Mint detection line")
+          path.write_text(source.replace(old, new, 1))
+          PY
+          grep -Fq 'IS_MINT = distro.id() == "ubuntu"' usr/lib/live-installer/main.py
           grep -Fq 'PASSWORD_LENGTHS = (1, 2147483647)' usr/lib/live-installer/main.py
           grep -Fq 'if len(value) == 0:' usr/lib/live-installer/main.py
           grep -Fq 'This field cannot be empty.' usr/lib/live-installer/main.py
