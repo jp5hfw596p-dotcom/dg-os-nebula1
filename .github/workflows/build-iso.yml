@@ -311,7 +311,9 @@ jobs:
               # Do not send Tab: it moves focus away from the password field.
               # Explicitly click the password field before typing; do not rely
               # only on QML focus initialization in the SDDM greeter.
-              printf 'mouse_move 640 423 0\n' | socat - "UNIX-CONNECT:$MONITOR"
+              # QEMU HMP mouse_move uses absolute tablet coordinates (0..32767), not pixels.
+              # Convert the 1280x800 guest display position (640, 423) to the HMP range.
+              printf 'mouse_move 16384 17326 0\n' | socat - "UNIX-CONNECT:$MONITOR"
               printf 'mouse_button 1\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 0.2
               printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR"
