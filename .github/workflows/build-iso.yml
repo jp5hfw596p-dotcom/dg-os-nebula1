@@ -307,11 +307,17 @@ jobs:
               printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
               # Main.qml focuses the password TextInput on completion.
               # Do not send Tab: it moves focus away from the password field.
-              sleep 2
-              # QEMU sendkey treats hyphen-separated keys as a simultaneous chord, NOT a string.
-              # Type each password character separately so PAM receives "nebula" in order.
+              # Explicitly click the password field before typing; do not rely
+              # only on QML focus initialization in the SDDM greeter.
+              printf 'mouse_move 640 423 0\n' | socat - "UNIX-CONNECT:$MONITOR"
+              printf 'mouse_button 1\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 0.2
+              printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 1
+              # Send each key with an explicit hold duration. Hyphenated keys
+              # are chords in QEMU HMP, not a string.
               for KEY in n e b u l a; do
-                printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                printf 'sendkey %s 300\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
                 sleep 0.5
               done
               sleep 1
