@@ -287,19 +287,7 @@ jobs:
               sleep 15
               printf 'screendump %s\n' "vm-test/${MODE}-boot-menu.ppm" | socat - "UNIX-CONNECT:$MONITOR" || true
               printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR" || true
-              sleep 180
-              printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
-              # The NEBULA greeter now focuses the password field automatically.
-              # Do not rely on synthetic Tab navigation in QEMU; it can leave focus in the username field.
-              sleep 1
-              # QEMU sendkey treats hyphen-separated keys as a simultaneous chord, NOT a string.
-              # Type each password character separately so PAM receives "nebula" in order.
-              for KEY in n e b u l a; do
-                printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
-                sleep 0.35
-              done
-              sleep 1
-              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
+              # Wait for the real greeter-ready marker, not a fixed firmware delay.
               # Wait for the actual SDDM greeter before typing credentials. UEFI
               # firmware can take longer than BIOS; early key presses are dropped.
               GREETER_READY=0
@@ -316,6 +304,18 @@ jobs:
                 return 1
               fi
               sleep 3
+              printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
+              # The NEBULA greeter now focuses the password field automatically.
+              # Do not rely on synthetic Tab navigation in QEMU; it can leave focus in the username field.
+              sleep 1
+              # QEMU sendkey treats hyphen-separated keys as a simultaneous chord, NOT a string.
+              # Type each password character separately so PAM receives "nebula" in order.
+              for KEY in n e b u l a; do
+                printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                sleep 0.35
+              done
+              sleep 1
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
               # Allow authentication and Plasma X11 to finish starting after login.
               sleep 120
               DESKTOP_SCREEN="vm-test/${MODE}-desktop-screen.ppm"
