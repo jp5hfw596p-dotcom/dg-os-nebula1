@@ -271,19 +271,27 @@ jobs:
             STATUS=0
             if [ "$MODE" = "BIOS" ]; then
               # Exercise the hybrid ISO MBR as a USB mass-storage device.
-              BOOT_ARGS=(-drive "if=none,id=nebula_usb,format=raw,media=disk,readonly=on,file=$ISO" -device usb-storage,drive=nebula_usb,bootindex=1 -boot order=c)
+              timeout --signal=TERM 600s qemu-system-x86_64 \
+                -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga std -k en-us \
+                -drive "if=none,id=nebula_usb,format=raw,media=disk,readonly=on,file=$ISO" \
+                -device usb-storage,drive=nebula_usb,bootindex=1 -boot order=c \
+                -drive "if=none,id=nebula_disk,format=qcow2,file=$TEST_DISK" \
+                -device virtio-blk-pci,drive=nebula_disk \
+                -display "vnc=127.0.0.1:${VNC_DISPLAY}" -serial "file:$LOG" \
+                -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
+                -no-reboot -d guest_errors,cpu_reset -D "$DEBUG" "$@" &
             else
               # Keep the existing UEFI optical boot path unchanged.
-              BOOT_ARGS=(-drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d)
+              timeout --signal=TERM 600s qemu-system-x86_64 \
+                -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga std -k en-us \
+                -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
+                -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d \
+                -drive "if=none,id=nebula_disk,format=qcow2,file=$TEST_DISK" \
+                -device virtio-blk-pci,drive=nebula_disk \
+                -display "vnc=127.0.0.1:${VNC_DISPLAY}" -serial "file:$LOG" \
+                -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
+                -no-reboot -d guest_errors,cpu_reset -D "$DEBUG" "$@" &
             fi
-            timeout --signal=TERM 600s qemu-system-x86_64 \
-              -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga std -k en-us \
-              "${BOOT_ARGS[@]}" \
-              -drive "if=none,id=nebula_disk,format=qcow2,file=$TEST_DISK" \
-              -device virtio-blk-pci,drive=nebula_disk \
-              -display "vnc=127.0.0.1:${VNC_DISPLAY}" -serial "file:$LOG" \
-              -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
-              -no-reboot -d guest_errors,cpu_reset -D "$DEBUG" "$@" &
             QEMU_PID=$!
             # Capture the actual virtual display even when the guest has not configured serial output.
             for attempt in $(seq 1 30); do
