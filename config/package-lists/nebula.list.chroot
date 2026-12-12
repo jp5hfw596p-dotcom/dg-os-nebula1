@@ -76,3 +76,4 @@ fonts-noto-color-emoji
 fonts-dejavu
 locales
 keyboard-configuration
+x11-xkb-utils
