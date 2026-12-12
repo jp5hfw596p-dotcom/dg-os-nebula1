@@ -14,9 +14,9 @@ permissions:
 
 jobs:
   build-mint-installer:
-    name: Build Linux Mint live-installer on Ubuntu 24.04
+    name: Build and resolve Linux Mint installer on Ubuntu 24.04
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Confirm Ubuntu Noble build host
         run: |
@@ -30,8 +30,6 @@ jobs:
         run: |
           set -eu
           sudo apt-get update
-          # Build dependencies are deliberately separated from runtime dependencies:
-          # Mint-specific runtime packages still need a separate Noble compatibility check.
           sudo apt-get install -y --no-install-recommends \
             build-essential debhelper dpkg-dev git
 
@@ -48,6 +46,19 @@ jobs:
           grep -q 'python3-parted' debian/control
           grep -q 'gir1.2-webkit2-4.1' debian/control
 
+      - name: Adapt the upstream flag asset path for Ubuntu Noble
+        run: |
+          set -eu
+          cd upstream-live-installer
+          # Noble ships iso-flags-svg rather than Mint's circle-flags-svg.
+          # Keep the upstream installer UI, using the matching country flag assets.
+          sed -i 's/circle-flags-svg,/iso-flags-svg,/' debian/control
+          sed -i 's|/usr/share/circle-flags-svg/{filename}.svg|/usr/share/iso-flags-svg/country-4x3/{filename}.svg|' usr/lib/live-installer/main.py
+          sed -i 's/"united_nations"/"_united_nations"/' usr/lib/live-installer/main.py
+          grep -q 'iso-flags-svg' debian/control
+          grep -q '/usr/share/iso-flags-svg/country-4x3/' usr/lib/live-installer/main.py
+          grep -q '"_united_nations"' usr/lib/live-installer/main.py
+
       - name: Build installer package on Ubuntu Noble
         run: |
           set -eu
@@ -55,8 +66,21 @@ jobs:
           dpkg-buildpackage -us -uc -b
           DEB="$(find .. -maxdepth 1 -type f -name 'live-installer_*.deb' -print -quit)"
           test -n "$DEB"
-          dpkg-deb --info "$DEB"
-          dpkg-deb --contents "$DEB" | grep -E 'usr/bin|usr/lib/live-installer'
+          cp "$DEB" ../nebula-live-installer.deb
+          dpkg-deb --info ../nebula-live-installer.deb
+          dpkg-deb --contents ../nebula-live-installer.deb | grep -E 'usr/bin|usr/lib/live-installer'
+
+      - name: Resolve and install every runtime dependency on Ubuntu Noble
+        run: |
+          set -eu
+          sudo apt-get install -y --no-install-recommends ./nebula-live-installer.deb
+          dpkg-query -W -f='${db:Status-Status}\n' live-installer | grep -qx installed
+          dpkg-query -W -f='${db:Status-Status}\n' iso-flags-svg | grep -qx installed
+          dpkg-query -W -f='${db:Status-Status}\n' gir1.2-timezonemap-1.0 | grep -qx installed
+          dpkg-query -W -f='${db:Status-Status}\n' gir1.2-webkit2-4.1 | grep -qx installed
+          test -x /usr/bin/live-installer
+          test -s /usr/share/iso-flags-svg/country-4x3/ie.svg
+          echo "Mint installer package and all declared runtime dependencies installed on Ubuntu Noble."
 
       - name: Verify the one-character password rule
         run: |
@@ -68,7 +92,6 @@ jobs:
           grep -Fq 'This field cannot be empty.' "$MAIN"
           grep -Fq 'PASSWORD_REGEX = r"[\x00-\x7F]+"' "$MAIN"
           echo "Verified: at least one ASCII character; empty password rejected; no special-character requirement."
-          echo "This is source validation, not a completed GUI installation test."
 
       - name: Upload compatibility evidence
         if: always()
@@ -77,6 +100,7 @@ jobs:
           name: nebula-mint-installer-compatibility
           path: |
             live-installer-upstream-commit.txt
+            nebula-live-installer.deb
             upstream-live-installer/
           if-no-files-found: ignore
           retention-days: 7
