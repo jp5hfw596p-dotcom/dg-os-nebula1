@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Inštalovať DG OS NEBULA
+Icon=dg-os-nebula
+Exec=live-installer
+Terminal=false
+Categories=System;
