@@ -64,27 +64,26 @@ jobs:
       - name: Assemble isolated Ubuntu build configuration and preserve NEBULA artwork
         run: |
           set -eu
-          mkdir -p build-ubuntu
-          cp -a config-ubuntu/. build-ubuntu/
-          # Reuse the existing NEBULA artwork, SDDM/Plasma theme, desktop scripts and sound.
-          cp -a config/includes.chroot/. build-ubuntu/includes.chroot/
-          cp -a config-ubuntu/includes.chroot/. build-ubuntu/includes.chroot/
-          # Remove the Debian-only Calamares configuration and launcher.
-          rm -rf build-ubuntu/includes.chroot/etc/calamares
-          rm -f build-ubuntu/includes.chroot/usr/share/applications/calamares*.desktop
-          # Ensure Ubuntu live-user service does not depend on Debian live-config.
-          install -D -m 0644 config-ubuntu/includes.chroot/etc/systemd/system/nebula-live-user.service build-ubuntu/includes.chroot/etc/systemd/system/nebula-live-user.service
-          install -D -m 0644 config-ubuntu/includes.chroot/usr/share/applications/nebula-installer.desktop build-ubuntu/includes.chroot/usr/share/applications/nebula-installer.desktop
-          install -D -m 0644 config-ubuntu/includes.chroot/etc/skel/Desktop/Install-DG-OS-NEBULA.desktop build-ubuntu/includes.chroot/etc/skel/Desktop/Install-DG-OS-NEBULA.desktop
-          install -D -m 0644 assets/audio/nebula-boot-chime.wav build-ubuntu/includes.chroot/usr/share/sounds/dg-os-nebula/boot-chime.wav
-          install -D -m 0644 config/branding/nebula-boot-chime.service build-ubuntu/includes.chroot/etc/systemd/system/nebula-boot-chime.service
-          install -D -m 0644 config-ubuntu/hooks/normal/9100-nebula-ubuntu-desktop.hook.chroot build-ubuntu/config/hooks/normal/9100-nebula-ubuntu-desktop.hook.chroot
+          mkdir -p build-ubuntu/config
+          cp -a config-ubuntu/package-lists build-ubuntu/config/
+          cp -a config-ubuntu/hooks build-ubuntu/config/
+          cp -a config-ubuntu/includes.chroot build-ubuntu/config/
+          # Reuse the existing NEBULA artwork, SDDM/Plasma theme and desktop scripts.
+          cp -a config/includes.chroot/. build-ubuntu/config/includes.chroot/
+          cp -a config-ubuntu/includes.chroot/. build-ubuntu/config/includes.chroot/
+          # Keep the Debian-only installer settings out of the Ubuntu build.
+          rm -rf build-ubuntu/config/includes.chroot/etc/calamares
+          rm -f build-ubuntu/config/includes.chroot/usr/share/applications/calamares*.desktop
+          mkdir -p build-ubuntu/config/packages.chroot
+          cp config-ubuntu/packages.chroot/live-installer.deb build-ubuntu/config/packages.chroot/live-installer.deb
+          install -D -m 0644 assets/audio/nebula-boot-chime.wav build-ubuntu/config/includes.chroot/usr/share/sounds/dg-os-nebula/boot-chime.wav
+          install -D -m 0644 config/branding/nebula-boot-chime.service build-ubuntu/config/includes.chroot/etc/systemd/system/nebula-boot-chime.service
           chmod 0755 build-ubuntu/config/hooks/normal/9100-nebula-ubuntu-desktop.hook.chroot
-          test -s build-ubuntu/includes.chroot/usr/share/backgrounds/dg-os-nebula-wallpaper.jpg
-          test -s build-ubuntu/includes.chroot/usr/share/sddm/themes/nebula/Main.qml
-          test -s build-ubuntu/includes.chroot/usr/share/plasma/desktoptheme/org.kde.nebula/metadata.json
-          test -s build-ubuntu/includes.chroot/usr/share/sounds/dg-os-nebula/boot-chime.wav
-          test -s build-ubuntu/packages.chroot/live-installer.deb
+          test -s build-ubuntu/config/includes.chroot/usr/share/backgrounds/dg-os-nebula-wallpaper.jpg
+          test -s build-ubuntu/config/includes.chroot/usr/share/sddm/themes/nebula/Main.qml
+          test -s build-ubuntu/config/includes.chroot/usr/share/plasma/desktoptheme/org.kde.nebula/metadata.json
+          test -s build-ubuntu/config/includes.chroot/usr/share/sounds/dg-os-nebula/boot-chime.wav
+          test -s build-ubuntu/config/packages.chroot/live-installer.deb
 
       - name: Configure Ubuntu Noble Casper live image
         working-directory: build-ubuntu
