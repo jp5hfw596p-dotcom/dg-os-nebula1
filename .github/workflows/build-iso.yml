@@ -305,11 +305,9 @@ jobs:
               fi
               sleep 3
               printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
-              # Explicitly move from the pre-filled username field to the password field.
-              # The greeter can render before its TextInput focus has settled in headless QEMU.
-              sleep 1
-              printf 'sendkey tab\n' | socat - "UNIX-CONNECT:$MONITOR"
-              sleep 1
+              # Main.qml focuses the password TextInput on completion.
+              # Do not send Tab: it moves focus away from the password field.
+              sleep 2
               # QEMU sendkey treats hyphen-separated keys as a simultaneous chord, NOT a string.
               # Type each password character separately so PAM receives "nebula" in order.
               for KEY in n e b u l a; do
