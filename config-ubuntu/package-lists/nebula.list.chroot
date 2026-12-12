@@ -9,6 +9,7 @@ plasma-desktop
 plasma-workspace
 plasma-nm
 sddm
+qml-module-qtquick2
 qml6-module-qtquick
 qml6-module-qtquick-controls
 qml6-module-qtquick-layouts
