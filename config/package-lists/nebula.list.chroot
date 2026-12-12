@@ -10,7 +10,6 @@ plasma-nm
 sddm
 # Explicit Qt 6 QML runtime modules required by the custom SDDM theme (apt-recommends is disabled)
 qml6-module-qtquick
-qml6-module-qtquick-window
 qml6-module-qtquick-controls
 qml6-module-qtquick-layouts
 task-kde-desktop
@@ -77,4 +76,3 @@ fonts-noto-color-emoji
 fonts-dejavu
 locales
 keyboard-configuration
-x11-xkb-utils
