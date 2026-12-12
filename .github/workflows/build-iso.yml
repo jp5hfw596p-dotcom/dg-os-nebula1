@@ -273,8 +273,9 @@ jobs:
               # Exercise the hybrid ISO MBR as a USB mass-storage device.
               timeout --signal=TERM 600s qemu-system-x86_64 \
                 -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga std -k en-us \
+                -device qemu-xhci,id=usb \
                 -drive "if=none,id=nebula_usb,format=raw,media=disk,readonly=on,file=$ISO" \
-                -device usb-storage,drive=nebula_usb,bootindex=1 -boot order=c \
+                -device usb-storage,bus=usb.0,drive=nebula_usb,bootindex=1 -boot order=c \
                 -drive "if=none,id=nebula_disk,format=qcow2,file=$TEST_DISK" \
                 -device virtio-blk-pci,drive=nebula_disk \
                 -display "vnc=127.0.0.1:${VNC_DISPLAY}" -serial "file:$LOG" \
