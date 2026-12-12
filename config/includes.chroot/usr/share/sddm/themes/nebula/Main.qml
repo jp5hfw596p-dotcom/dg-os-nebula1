@@ -128,17 +128,9 @@ Rectangle {
         color: "#e607152f"
         border.width: 1
         border.color: "#805d9dff"
-        opacity: 0
-        Component.onCompleted: panelOpacity.start()
-        NumberAnimation {
-            id: panelOpacity
-            target: panel
-            property: "opacity"
-            from: 0
-            to: 1
-            duration: 850
-            easing.type: Easing.OutCubic
-        }
+        // Keep the login controls visible immediately. A startup animation
+        // left the panel fully transparent in the headless QEMU greeter.
+        opacity: 1
 
         Column {
             anchors.fill: parent
