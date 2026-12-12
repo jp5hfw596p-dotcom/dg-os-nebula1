@@ -1,0 +1,176 @@
+name: Build NEBULA Ubuntu 24.04 + Linux Mint Installer ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [nebula-ubuntu-mint-installer]
+    paths:
+      - "config-ubuntu/**"
+      - "config/includes.chroot/**"
+      - "assets/**"
+      - ".github/workflows/build-ubuntu-mint-iso.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nebula-ubuntu-mint-iso
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and boot-test NEBULA Ubuntu ISO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Install Ubuntu live-build and QEMU dependencies
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            live-build debootstrap xorriso squashfs-tools \
+            syslinux-common syslinux-utils isolinux \
+            grub-pc-bin grub-efi-amd64-bin grub-efi-ia32-bin \
+            mtools dosfstools rsync ca-certificates \
+            firmware-sof-signed qemu-system-x86 qemu-utils ovmf \
+            socat librsvg2-bin fonts-dejavu-core
+
+      - name: Check out NEBULA source
+        uses: actions/checkout@v4
+
+      - name: Build the pinned genuine Linux Mint installer package
+        run: |
+          set -eu
+          sudo apt-get install -y --no-install-recommends build-essential debhelper dpkg-dev git
+          git clone https://github.com/linuxmint/live-installer.git upstream-live-installer
+          cd upstream-live-installer
+          git checkout c752e25dec4c970ba0b2748551490d7ec7698b60
+          test "$(git rev-parse HEAD)" = "c752e25dec4c970ba0b2748551490d7ec7698b60"
+          sed -i 's/circle-flags-svg,/iso-flags-svg,/' debian/control
+          sed -i 's|/usr/share/circle-flags-svg/{filename}.svg|/usr/share/iso-flags-svg/country-4x3/{filename}.svg|' usr/lib/live-installer/main.py
+          sed -i 's/"united_nations"/"_united_nations"/' usr/lib/live-installer/main.py
+          grep -Fq 'PASSWORD_LENGTHS = (1, 2147483647)' usr/lib/live-installer/main.py
+          grep -Fq 'if len(value) == 0:' usr/lib/live-installer/main.py
+          grep -Fq 'This field cannot be empty.' usr/lib/live-installer/main.py
+          dpkg-buildpackage -us -uc -b
+          DEB="$(find .. -maxdepth 1 -type f -name 'live-installer_*.deb' -print -quit)"
+          test -n "$DEB"
+          mkdir -p ../config-ubuntu/packages.chroot
+          cp "$DEB" ../config-ubuntu/packages.chroot/live-installer.deb
+          dpkg-deb --info ../config-ubuntu/packages.chroot/live-installer.deb
+          cd ..
+          git -C upstream-live-installer rev-parse HEAD > live-installer-upstream-commit.txt
+
+      - name: Assemble isolated Ubuntu build configuration and preserve NEBULA artwork
+        run: |
+          set -eu
+          mkdir -p build-ubuntu
+          cp -a config-ubuntu/. build-ubuntu/
+          # Reuse the existing NEBULA artwork, SDDM/Plasma theme, desktop scripts and sound.
+          cp -a config/includes.chroot/. build-ubuntu/includes.chroot/
+          cp -a config-ubuntu/includes.chroot/. build-ubuntu/includes.chroot/
+          # Remove the Debian-only Calamares configuration and launcher.
+          rm -rf build-ubuntu/includes.chroot/etc/calamares
+          rm -f build-ubuntu/includes.chroot/usr/share/applications/calamares*.desktop
+          # Ensure Ubuntu live-user service does not depend on Debian live-config.
+          install -D -m 0644 config-ubuntu/includes.chroot/etc/systemd/system/nebula-live-user.service build-ubuntu/includes.chroot/etc/systemd/system/nebula-live-user.service
+          install -D -m 0644 config-ubuntu/includes.chroot/usr/share/applications/nebula-installer.desktop build-ubuntu/includes.chroot/usr/share/applications/nebula-installer.desktop
+          install -D -m 0644 config-ubuntu/includes.chroot/etc/skel/Desktop/Install-DG-OS-NEBULA.desktop build-ubuntu/includes.chroot/etc/skel/Desktop/Install-DG-OS-NEBULA.desktop
+          install -D -m 0644 assets/audio/nebula-boot-chime.wav build-ubuntu/includes.chroot/usr/share/sounds/dg-os-nebula/boot-chime.wav
+          install -D -m 0644 config/branding/nebula-boot-chime.service build-ubuntu/includes.chroot/etc/systemd/system/nebula-boot-chime.service
+          install -D -m 0644 config-ubuntu/hooks/normal/9100-nebula-ubuntu-desktop.hook.chroot build-ubuntu/config/hooks/normal/9100-nebula-ubuntu-desktop.hook.chroot
+          chmod 0755 build-ubuntu/config/hooks/normal/9100-nebula-ubuntu-desktop.hook.chroot
+          test -s build-ubuntu/includes.chroot/usr/share/backgrounds/dg-os-nebula-wallpaper.jpg
+          test -s build-ubuntu/includes.chroot/usr/share/sddm/themes/nebula/Main.qml
+          test -s build-ubuntu/includes.chroot/usr/share/plasma/desktoptheme/org.kde.nebula/metadata.json
+          test -s build-ubuntu/includes.chroot/usr/share/sounds/dg-os-nebula/boot-chime.wav
+          test -s build-ubuntu/packages.chroot/live-installer.deb
+
+      - name: Configure Ubuntu Noble Casper live image
+        working-directory: build-ubuntu
+        run: |
+          set -eu
+          sudo lb config \
+            --mode ubuntu \
+            --distribution noble \
+            --initsystem systemd \
+            --mirror-bootstrap http://archive.ubuntu.com/ubuntu/ \
+            --mirror-chroot http://archive.ubuntu.com/ubuntu/ \
+            --mirror-binary http://archive.ubuntu.com/ubuntu/ \
+            --mirror-chroot-security http://security.ubuntu.com/ubuntu/ \
+            --mirror-binary-security http://security.ubuntu.com/ubuntu/ \
+            --security true \
+            --updates true \
+            --architectures amd64 \
+            --archive-areas "main universe restricted multiverse" \
+            --binary-images iso-hybrid \
+            --bootloaders "syslinux grub-efi" \
+            --uefi-secure-boot auto \
+            --debian-installer false \
+            --linux-packages linux-image \
+            --firmware-chroot false \
+            --apt-recommends false \
+            --iso-application "DG OS NEBULA Ubuntu" \
+            --iso-publisher "DG OS Project" \
+            --iso-volume "NEBULA_UBUNTU" \
+            --bootappend-live "boot=casper username=nebula hostname=nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us console=ttyS0,115200n8 loglevel=7 systemd.show_status=1"
+
+      - name: Build Ubuntu 24.04 NEBULA ISO
+        working-directory: build-ubuntu
+        run: |
+          set -eu
+          if ! sudo lb build > ../build-ubuntu.log 2>&1; then
+            cat ../build-ubuntu.log
+            exit 1
+          fi
+          cat ../build-ubuntu.log
+          ISO="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO"
+          cp "$ISO" ../NEBULA-Ubuntu-24.04-amd64.iso
+          sha256sum ../NEBULA-Ubuntu-24.04-amd64.iso | tee ../NEBULA-Ubuntu-24.04-amd64.iso.sha256
+
+      - name: Inspect Ubuntu Casper ISO layout and installed payload
+        run: |
+          set -eu
+          mkdir -p /tmp/nebula-iso
+          sudo mount -o loop,ro NEBULA-Ubuntu-24.04-amd64.iso /tmp/nebula-iso
+          trap 'sudo umount /tmp/nebula-iso || true' EXIT
+          test -s /tmp/nebula-iso/casper/vmlinuz
+          test -s /tmp/nebula-iso/casper/initrd
+          test -s /tmp/nebula-iso/casper/filesystem.squashfs
+          sudo unsquashfs -s /tmp/nebula-iso/casper/filesystem.squashfs
+          xorriso -indev NEBULA-Ubuntu-24.04-amd64.iso -report_el_torito as_mkisofs
+          echo "Ubuntu Casper ISO structure verified."
+
+      - name: QEMU BIOS boot smoke test (no physical disks attached)
+        run: |
+          set -eu
+          set +e
+          timeout 150s qemu-system-x86_64 \
+            -machine q35,accel=tcg -cpu max -m 4096 -smp 2 \
+            -cdrom NEBULA-Ubuntu-24.04-amd64.iso -boot d \
+            -display none -monitor none -serial file:qemu-bios.log \
+            -no-reboot -no-shutdown
+          QEMU_STATUS=$?
+          set -e
+          if [ "$QEMU_STATUS" -ne 0 ] && [ "$QEMU_STATUS" -ne 124 ]; then
+            echo "QEMU exited unexpectedly: $QEMU_STATUS"
+            cat qemu-bios.log || true
+            exit 1
+          fi
+          grep -Eiq 'casper|Ubuntu|systemd' qemu-bios.log
+          echo "QEMU BIOS boot smoke test reached Ubuntu/Casper boot path."
+
+      - name: Upload ISO, checksum and diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nebula-ubuntu-24.04-mint-installer-iso
+          path: |
+            NEBULA-Ubuntu-24.04-amd64.iso
+            NEBULA-Ubuntu-24.04-amd64.iso.sha256
+            build-ubuntu.log
+            qemu-bios.log
+            live-installer-upstream-commit.txt
+          if-no-files-found: ignore
+          retention-days: 14
