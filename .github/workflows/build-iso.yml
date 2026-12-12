@@ -269,12 +269,18 @@ jobs:
             TEST_DISK="vm-test/${MODE}-target.qcow2"
             qemu-img create -f qcow2 "$TEST_DISK" 32G
             STATUS=0
+            if [ "$MODE" = "BIOS" ]; then
+              # Exercise the hybrid ISO MBR as a USB mass-storage device.
+              BOOT_ARGS=(-drive "if=none,id=nebula_usb,format=raw,media=disk,readonly=on,file=$ISO" -device usb-storage,drive=nebula_usb,bootindex=1 -boot order=c)
+            else
+              # Keep the existing UEFI optical boot path unchanged.
+              BOOT_ARGS=(-drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d)
+            fi
             timeout --signal=TERM 600s qemu-system-x86_64 \
               -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga std -k en-us \
-              -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
-              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 \
+              "${BOOT_ARGS[@]}" \
               -drive "if=none,id=nebula_disk,format=qcow2,file=$TEST_DISK" \
-              -device virtio-blk-pci,drive=nebula_disk -boot order=d,once=d \
+              -device virtio-blk-pci,drive=nebula_disk \
               -display "vnc=127.0.0.1:${VNC_DISPLAY}" -serial "file:$LOG" \
               -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
               -no-reboot -d guest_errors,cpu_reset -D "$DEBUG" "$@" &
