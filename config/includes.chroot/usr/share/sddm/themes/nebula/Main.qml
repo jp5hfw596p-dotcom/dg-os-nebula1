@@ -182,7 +182,7 @@ Rectangle {
                         color: "#a9b8d1"; font.pixelSize: 17
                         visible: password.text.length === 0
                     }
-                    Keys.onReturnPressed: sddm.login(username.text, password.text, sessionModel.lastIndex)
+                    onAccepted: sddm.login(username.text, password.text, sessionModel.lastIndex)
                 }
             }
             Text {
