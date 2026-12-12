@@ -1,0 +1,33 @@
+name: NEBULA security and configuration checks
+
+on:
+  push:
+    branches: [nebula-v2-debian, nebula-v2-login-fix]
+  pull_request:
+    branches: [main, nebula-v2-debian, nebula-v2-login-fix]
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  trivy:
+    name: Trivy filesystem and configuration scan
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability and misconfiguration scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          format: table
+          exit-code: "0"
+          ignore-unfixed: true
+          skip-dirs: .git
