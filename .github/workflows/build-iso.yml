@@ -318,7 +318,7 @@ jobs:
               done
               sleep 1
               # Preserve a pre-submit screenshot to verify that keyboard input reached the password widget.
-              PASSWORD_SCREEN="vm-test/\${MODE}-password-entered.ppm"
+              PASSWORD_SCREEN="vm-test/${MODE}-password-entered.ppm"
               printf 'screendump %s\n' "$PASSWORD_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$PASSWORD_SCREEN"
               printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
