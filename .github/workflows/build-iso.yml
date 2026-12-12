@@ -1,4 +1,5 @@
 name: Build DG OS NEBULA V2 ISO
+# Rebuild after correcting QEMU keyboard initialization.
 
 on:
   workflow_dispatch:
