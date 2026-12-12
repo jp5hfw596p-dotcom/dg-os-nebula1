@@ -1,0 +1,74 @@
+name: NEBULA Ubuntu Mint installer compatibility
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [nebula-ubuntu-mint-installer]
+    paths:
+      - "MIGRATION-UBUNTU-MINT.md"
+      - ".github/workflows/mint-installer-compat.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-mint-installer:
+    name: Build Linux Mint live-installer on Ubuntu 24.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Confirm Ubuntu Noble build host
+        run: |
+          set -eu
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_ID" = "24.04"
+          echo "Ubuntu $VERSION_ID ($VERSION_CODENAME)"
+
+      - name: Install build dependencies
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends             build-essential devscripts debhelper dpkg-dev git             python3 python3-distro python3-parted python3-gi-cairo             python3-pil python3-apt gir1.2-webkit2-4.1             parted gparted isoquery iso-codes locales adduser rsync             desktop-file-utils shared-mime-info gdisk circle-flags-svg
+
+      - name: Fetch upstream Linux Mint installer source
+        run: |
+          set -eu
+          git clone --depth 1 https://github.com/linuxmint/live-installer.git upstream-live-installer
+          cd upstream-live-installer
+          git rev-parse HEAD | tee ../live-installer-upstream-commit.txt
+          test -s debian/control
+          grep -q '^Package: live-installer$' debian/control
+          grep -q 'python3-parted' debian/control
+          grep -q 'gir1.2-webkit2-4.1' debian/control
+
+      - name: Build installer package on Ubuntu Noble
+        run: |
+          set -eu
+          cd upstream-live-installer
+          dpkg-buildpackage -us -uc -b
+          DEB="$(find .. -maxdepth 1 -type f -name 'live-installer_*.deb' -print -quit)"
+          test -n "$DEB"
+          dpkg-deb --info "$DEB"
+          dpkg-deb --contents "$DEB" | grep -E 'usr/bin|usr/lib/live-installer'
+
+      - name: Inspect Ubuntu Casper and blank-password implementation
+        run: |
+          set -eu
+          cd upstream-live-installer
+          grep -R -n 'self.casper = "/cdrom/casper"' usr
+          grep -R -n 'filesystem.squashfs' usr
+          grep -R -n 'chpasswd' usr
+          grep -R -n 'password1' usr
+          echo "Source-level inspection only: blank-password UI acceptance and completed installation are NOT yet proven."
+
+      - name: Upload compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nebula-mint-installer-compatibility
+          path: |
+            live-installer-upstream-commit.txt
+            upstream-live-installer/
+          if-no-files-found: ignore
+          retention-days: 7
