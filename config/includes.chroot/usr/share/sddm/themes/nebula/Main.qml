@@ -182,9 +182,9 @@ Rectangle {
                         color: "#a9b8d1"; font.pixelSize: 17
                         visible: password.text.length === 0
                     }
-                    onTextChanged: console.log("NEBULA_PASSWORD_INPUT_LENGTH=" + password.text.length)
+                    onTextChanged: root.loginMessage = "Vstup: " + password.text.length + "/6"
                     onAccepted: {
-                        console.log("NEBULA_LOGIN_SUBMITTED user=" + username.text)
+                        root.loginMessage = "Odosielam prihlásenie…"
                         sddm.login(username.text, password.text, sessionModel.lastIndex)
                     }
                 }
