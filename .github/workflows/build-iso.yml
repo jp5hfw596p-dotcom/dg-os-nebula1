@@ -333,8 +333,11 @@ jobs:
               printf 'sendkey ctrl+c\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 2
               # QEMU HMP sendkey accepts one key/chord per command, not a whitespace-separated string.
-              # Type setxkbmap us one physical key at a time; all characters in this command
-              # are identical on the Slovak and US layouts.
+              # Konsole may drop the first key while taking focus. A leading space
+              # is harmless at the shell prompt and ensures the first "s" is received.
+              printf 'sendkey space\\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 1
+              # Apply the US layout before entering the hyphenated installer command.
               for KEY in s e t x k b m a p space u s; do
                 printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
                 sleep 0.25
