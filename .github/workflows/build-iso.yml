@@ -320,7 +320,7 @@ jobs:
               sleep 4
               for KEY in c a l a m a r e s; do
                 printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
-                sleep 0.25
+                sleep 0.8
               done
               printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 35
