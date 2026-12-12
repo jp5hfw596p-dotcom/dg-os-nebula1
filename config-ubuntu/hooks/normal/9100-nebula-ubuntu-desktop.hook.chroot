@@ -32,7 +32,7 @@ fi
 
 # Verify NEBULA wallpaper, Plasma theme and sound assets.
 test -s /usr/share/backgrounds/dg-os-nebula-wallpaper.jpg
-test -s /usr/share/plasma/desktoptheme/org.kde.nebula/metadata.json
+test -s /usr/share/plasma/desktoptheme/org.kde.nebula/metadata.desktop
 test -s /usr/share/sounds/dg-os-nebula/boot-chime.wav
 test -s /etc/systemd/system/nebula-boot-chime.service
 
