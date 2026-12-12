@@ -29,7 +29,11 @@ jobs:
         run: |
           set -eu
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends             build-essential devscripts debhelper dpkg-dev git             python3 python3-distro python3-parted python3-gi-cairo             python3-pil python3-apt gir1.2-webkit2-4.1             parted gparted isoquery iso-codes locales adduser rsync             desktop-file-utils shared-mime-info gdisk circle-flags-svg
+          # The upstream package declares no Build-Depends beyond debhelper.
+          # Its runtime dependencies include Mint-specific packages not present
+          # in Ubuntu Noble; test package build separately from runtime support.
+          sudo apt-get install -y --no-install-recommends \
+            build-essential debhelper dpkg-dev git
 
       - name: Fetch upstream Linux Mint installer source
         run: |
