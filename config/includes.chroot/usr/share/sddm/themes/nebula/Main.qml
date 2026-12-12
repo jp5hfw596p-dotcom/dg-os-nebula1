@@ -151,7 +151,7 @@ Rectangle {
                     anchors.leftMargin: 14; anchors.rightMargin: 14
                     verticalAlignment: TextInput.AlignVCenter
                     text: (userModel.lastUser && userModel.lastUser.length > 0) ? userModel.lastUser : "nebula"
-                    color: "white"; font.pixelSize: 17; selectByMouse: true; focus: true
+                    color: "white"; font.pixelSize: 17; selectByMouse: true; focus: false
                     Text {
                         anchors.fill: parent; verticalAlignment: Text.AlignVCenter
                         text: username.text.length === 0 ? "Používateľ" : ""
@@ -172,6 +172,7 @@ Rectangle {
                     anchors.leftMargin: 14; anchors.rightMargin: 14
                     verticalAlignment: TextInput.AlignVCenter
                     color: "white"; font.pixelSize: 17
+                    focus: true
                     echoMode: TextInput.Password
                     KeyNavigation.backtab: username
                     selectByMouse: true
