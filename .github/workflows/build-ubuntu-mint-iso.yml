@@ -131,6 +131,8 @@ jobs:
           # Reuse the existing NEBULA artwork, SDDM/Plasma theme and desktop scripts.
           cp -a config/includes.chroot/. build-ubuntu/config/includes.chroot/
           cp -a config-ubuntu/includes.chroot/. build-ubuntu/config/includes.chroot/
+          # Update the inherited Debian launcher ID to Ubuntu's Firefox desktop entry.
+          sed -i 's/applications:firefox-esr.desktop/applications:firefox.desktop/' build-ubuntu/config/includes.chroot/usr/share/dg-os-nebula/plasma-layout.js
           # Keep the Debian-only installer settings out of the Ubuntu build.
           rm -rf build-ubuntu/config/includes.chroot/etc/calamares
           rm -f build-ubuntu/config/includes.chroot/usr/share/applications/calamares*.desktop
