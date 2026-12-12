@@ -264,7 +264,8 @@ jobs:
             rm -f "$LOG" "$MONITOR" "$SCREEN" "$DEBUG"
             STATUS=0
             timeout --signal=TERM 420s qemu-system-x86_64 \
-              -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga virtio \
+              -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga virtio -k en-us \
+              -device usb-kbd \
               -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
               -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d \
               -display "vnc=127.0.0.1:${VNC_DISPLAY}" -serial "file:$LOG" \
