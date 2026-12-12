@@ -232,6 +232,7 @@ Rectangle {
             password.forceActiveFocus()
         }
     }
-    Component.onCompleted: username.forceActiveFocus()
+    // Username is pre-filled, so focus the password field for keyboard-first login.
+    Component.onCompleted: password.forceActiveFocus()
     Keys.onReturnPressed: sddm.login(username.text, password.text, sessionModel.lastIndex)
 }
