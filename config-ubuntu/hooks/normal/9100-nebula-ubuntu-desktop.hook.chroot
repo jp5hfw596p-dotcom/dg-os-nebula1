@@ -13,6 +13,9 @@ done
 # The live-installer executable is the genuine Linux Mint installer package.
 test -x /usr/bin/live-installer
 test -s /usr/lib/live-installer/main.py
+grep -Fq 'IS_MINT = distro.id() == "ubuntu"' /usr/lib/live-installer/main.py
+grep -Fq 'PASSWORD_LENGTHS = (1, 2147483647)' /usr/lib/live-installer/main.py
+grep -Fq 'if len(value) == 0:' /usr/lib/live-installer/main.py
 
 # Ensure the Ubuntu live session uses Casper rather than Debian live-boot.
 dpkg-query -W -f='${db:Status-Status}' casper | grep -qx installed
