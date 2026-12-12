@@ -8,7 +8,8 @@ This migration is developed only on `nebula-ubuntu-mint-installer`, branched fro
 - Preserve the NEBULA visual identity and assets: wallpaper, logo, boot sound, SDDM theme, Plasma desktop configuration and theme files.
 - Preserve the Live account and its existing login behavior; do not silently enable autologin.
 - Use the Linux Mint graphical installer only if its Noble-compatible package and installation backend can be installed and verified. Do not relabel Calamares as the Mint installer.
-- Keep disk selection and username mandatory; permit an empty installed-user password only if the selected installer/backend supports it safely.
+- Keep disk selection and username mandatory.
+- Require a minimum of one password character. Do not impose a special-character requirement; an ordinary simple password must be accepted. Empty passwords are not supported.
 
 ## Migration constraints
 The existing build is a Debian live-build image using Debian live-boot, Debian package names, Debian Calamares integration, and Debian-specific installer wrappers. Changing the distribution string or replacing a package list is not a valid Ubuntu port.
@@ -21,7 +22,7 @@ The Ubuntu image must use Ubuntu's supported live boot/initramfs and bootloader 
 3. Boot BIOS and UEFI in QEMU using disposable qcow2 target disks.
 4. Verify the NEBULA Live login and desktop independently of OCR alone.
 5. Launch the actual Mint installer executable and verify its real first screen/window, not generic text.
-6. Verify disk selection and username are present and an empty password is accepted by the installer configuration.
+6. Verify disk selection and username are present and a one-character password is accepted while an empty password is rejected.
 7. Complete an installation to the disposable qcow2 disk, reboot that VM, and verify the installed system boots and login works.
 8. Preserve screenshots, serial logs, installer logs, and checksums as workflow artifacts.
 
