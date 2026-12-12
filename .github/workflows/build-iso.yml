@@ -263,11 +263,16 @@ jobs:
             VNC_DISPLAY=1
             [ "$MODE" = "UEFI" ] && VNC_DISPLAY=2
             rm -f "$LOG" "$MONITOR" "$SCREEN" "$DEBUG"
+            # Disposable target disk for Calamares storage checks (32 GiB).
+            TEST_DISK="vm-test/${MODE}-target.qcow2"
+            qemu-img create -f qcow2 "$TEST_DISK" 32G
             STATUS=0
             timeout --signal=TERM 420s qemu-system-x86_64 \
               -machine pc,accel=tcg -cpu qemu64 -m 4096 -smp 2 -vga virtio -k en-us \
               -drive "if=none,id=nebula_cd,format=raw,media=cdrom,readonly=on,file=$ISO" \
-              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 -boot order=d,once=d \
+              -device ide-cd,drive=nebula_cd,bus=ide.1,unit=0,bootindex=1 \
+              -drive "if=none,id=nebula_disk,format=qcow2,file=$TEST_DISK" \
+              -device virtio-blk-pci,drive=nebula_disk -boot order=d,once=d \
               -display "vnc=127.0.0.1:${VNC_DISPLAY}" -serial "file:$LOG" \
               -monitor "unix:$MONITOR,server=on,wait=off" -nic none \
               -no-reboot -d guest_errors,cpu_reset -D "$DEBUG" "$@" &
@@ -327,12 +332,12 @@ jobs:
               # Clear any partial input and wait for the shell prompt before typing.
               printf 'sendkey ctrl+c\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 2
-              # Send the command over one persistent monitor connection; verify the real
-              # Calamares window below rather than accepting a launcher/search result.
+              # Use the same privileged Debian launcher as the desktop shortcut.
+              # Directly launching "calamares" bypasses the privilege wrapper.
               {
-                for KEY in c a l a m a r e s; do
+                for KEY in c a l a m a r e s minus i n s t a l l minus d e b i a n; do
                   printf 'sendkey %s\n' "$KEY"
-                  sleep 1.5
+                  sleep 0.8
                 done
                 printf 'sendkey ret\n'
               } | socat - "UNIX-CONNECT:$MONITOR"
