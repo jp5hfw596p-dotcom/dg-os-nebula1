@@ -35,7 +35,7 @@ jobs:
             syslinux-common syslinux-utils isolinux \
             grub-pc-bin grub-efi-amd64-bin grub-efi-ia32-bin \
             mtools dosfstools rsync ca-certificates \
-            firmware-linux-free qemu-system-x86 ovmf socat librsvg2-bin fonts-dejavu-core tesseract-ocr python3-pil
+            firmware-linux-free qemu-system-x86 qemu-utils ovmf socat librsvg2-bin fonts-dejavu-core tesseract-ocr python3-pil
 
       - name: Check out source
         uses: actions/checkout@v4
