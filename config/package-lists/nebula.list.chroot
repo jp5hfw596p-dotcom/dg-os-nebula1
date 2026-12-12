@@ -53,6 +53,8 @@ kcalc
 partitionmanager
 calamares
 calamares-settings-debian
+# Provide the CrackLib dictionary required by libpwquality password checks
+cracklib-runtime
 udisks2
 parted
 dosfstools
