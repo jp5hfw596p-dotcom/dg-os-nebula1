@@ -6,6 +6,7 @@ on:
     branches: [nebula-ubuntu-mint-installer]
     paths:
       - "MIGRATION-UBUNTU-MINT.md"
+      - "config/includes.chroot/etc/calamares/modules/users.conf"
       - ".github/workflows/mint-installer-compat.yml"
 
 permissions:
@@ -29,17 +30,18 @@ jobs:
         run: |
           set -eu
           sudo apt-get update
-          # The upstream package declares no Build-Depends beyond debhelper.
-          # Its runtime dependencies include Mint-specific packages not present
-          # in Ubuntu Noble; test package build separately from runtime support.
+          # Build dependencies are deliberately separated from runtime dependencies:
+          # Mint-specific runtime packages still need a separate Noble compatibility check.
           sudo apt-get install -y --no-install-recommends \
             build-essential debhelper dpkg-dev git
 
-      - name: Fetch upstream Linux Mint installer source
+      - name: Fetch pinned upstream Linux Mint installer source
         run: |
           set -eu
-          git clone --depth 1 https://github.com/linuxmint/live-installer.git upstream-live-installer
+          git clone https://github.com/linuxmint/live-installer.git upstream-live-installer
           cd upstream-live-installer
+          git checkout c752e25dec4c970ba0b2748551490d7ec7698b60
+          test "$(git rev-parse HEAD)" = "c752e25dec4c970ba0b2748551490d7ec7698b60"
           git rev-parse HEAD | tee ../live-installer-upstream-commit.txt
           test -s debian/control
           grep -q '^Package: live-installer$' debian/control
@@ -56,15 +58,17 @@ jobs:
           dpkg-deb --info "$DEB"
           dpkg-deb --contents "$DEB" | grep -E 'usr/bin|usr/lib/live-installer'
 
-      - name: Inspect Ubuntu Casper and blank-password implementation
+      - name: Verify the one-character password rule
         run: |
           set -eu
-          cd upstream-live-installer
-          grep -R -n 'self.casper = "/cdrom/casper"' usr
-          grep -R -n 'filesystem.squashfs' usr
-          grep -R -n 'chpasswd' usr
-          grep -R -n 'password1' usr
-          echo "Source-level inspection only: blank-password UI acceptance and completed installation are NOT yet proven."
+          MAIN=upstream-live-installer/usr/lib/live-installer/main.py
+          test -s "$MAIN"
+          grep -Fq 'PASSWORD_LENGTHS = (1, 2147483647)' "$MAIN"
+          grep -Fq 'if len(value) == 0:' "$MAIN"
+          grep -Fq 'This field cannot be empty.' "$MAIN"
+          grep -Fq 'PASSWORD_REGEX = r"[\x00-\x7F]+"' "$MAIN"
+          echo "Verified: at least one ASCII character; empty password rejected; no special-character requirement."
+          echo "This is source validation, not a completed GUI installation test."
 
       - name: Upload compatibility evidence
         if: always()
