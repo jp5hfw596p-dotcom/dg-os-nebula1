@@ -300,8 +300,24 @@ jobs:
               done
               sleep 1
               printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
-              # Allow authentication and Plasma X11 to finish starting.
-              sleep 150
+              # Wait for the actual SDDM greeter before typing credentials. UEFI
+              # firmware can take longer than BIOS; early key presses are dropped.
+              GREETER_READY=0
+              for attempt in $(seq 1 36); do
+                if grep -q 'NEBULA_SDDM_GREETER_READY' "$LOG"; then
+                  GREETER_READY=1
+                  break
+                fi
+                sleep 5
+              done
+              if [ "$GREETER_READY" -ne 1 ]; then
+                echo "$MODE did not reach the NEBULA SDDM greeter before login."
+                tail -n 100 "$LOG" || true
+                return 1
+              fi
+              sleep 3
+              # Allow authentication and Plasma X11 to finish starting after login.
+              sleep 120
               DESKTOP_SCREEN="vm-test/${MODE}-desktop-screen.ppm"
               printf 'screendump %s\n' "$DESKTOP_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$DESKTOP_SCREEN"
@@ -335,10 +351,10 @@ jobs:
               # QEMU HMP sendkey accepts one key/chord per command, not a whitespace-separated string.
               # Konsole may drop the first key while taking focus. A leading space
               # is harmless at the shell prompt and ensures the first "s" is received.
-              printf 'sendkey space\n' | socat - "UNIX-CONNECT:$MONITOR"
+              printf 'sendkey spc\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 1
               # Apply the US layout before entering the hyphenated installer command.
-              for KEY in s e t x k b m a p space u s; do
+              for KEY in s e t x k b m a p spc u s; do
                 printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
                 sleep 0.25
               done
