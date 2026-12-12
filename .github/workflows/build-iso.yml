@@ -336,26 +336,30 @@ jobs:
               # Type setxkbmap us one physical key at a time; all characters in this command
               # are identical on the Slovak and US layouts.
               for KEY in s e t x k b m a p space u s; do
-                printf 'sendkey %s\\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
                 sleep 0.25
               done
-              printf 'sendkey ret\\n' | socat - "UNIX-CONNECT:$MONITOR"
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 2
               # Launch the same privileged Debian wrapper used by the NEBULA desktop shortcut.
               # Send each key separately; a hyphen in a single HMP sendkey command means a chord.
               for KEY in c a l a m a r e s minus i n s t a l l minus d e b i a n; do
-                printf 'sendkey %s\\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
                 sleep 0.35
               done
-              printf 'sendkey ret\\n' | socat - "UNIX-CONNECT:$MONITOR"
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 60
               INSTALLER_SCREEN="vm-test/${MODE}-installer-launch.ppm"
               printf 'screendump %s\n' "$INSTALLER_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$INSTALLER_SCREEN"
               tesseract "$INSTALLER_SCREEN" "vm-test/${MODE}-installer-launch-ocr" --psm 11 2>/dev/null
               cat "vm-test/${MODE}-installer-launch-ocr.txt"
-              if ! grep -Eiq 'Welcome to Calamares|Calamares Installer|Calamares.*Welcome|Select language|Choose your language' "vm-test/${MODE}-installer-launch-ocr.txt"; then
-                echo "$MODE screenshot did not prove that the Calamares window is open."
+              OCR_INSTALLER="vm-test/${MODE}-installer-launch-ocr.txt"
+              # Require both the Calamares application identity and its welcome page.
+              # A generic language prompt or unrelated desktop OCR text is not sufficient.
+              if ! grep -Eiq 'Calamares' "$OCR_INSTALLER" || ! grep -Eiq 'Welcome' "$OCR_INSTALLER"; then
+                echo "$MODE screenshot did not prove that the actual Calamares welcome window is open."
+                cat "$OCR_INSTALLER"
                 return 1
               fi
               echo "NEBULA_INSTALLER_LAUNCH_TEST=${MODE}_CALAMARES_WINDOW_CONFIRMED"
