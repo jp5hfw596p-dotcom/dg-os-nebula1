@@ -307,29 +307,42 @@ jobs:
               fi
               sleep 3
               printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
-              # Main.qml focuses the password TextInput on completion.
-              # Do not send Tab: it moves focus away from the password field.
-              # Explicitly click the password field before typing; do not rely
-              # only on QML focus initialization in the SDDM greeter.
-              # QEMU HMP mouse_move uses absolute tablet coordinates (0..32767), not pixels.
-              # Convert the 1280x800 guest display position (640, 423) to the HMP range.
-              printf 'mouse_move 16384 17326 0\n' | socat - "UNIX-CONNECT:$MONITOR"
-              printf 'mouse_button 1\n' | socat - "UNIX-CONNECT:$MONITOR"
-              sleep 0.2
-              printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR"
-              sleep 1
-              # Send each key with an explicit hold duration. Hyphenated keys
-              # are chords in QEMU HMP, not a string.
+              # Phase 1: keyboard-only focus and input. This avoids conflating
+              # QEMU pointer-coordinate behavior with SDDM/PAM authentication.
+              # Username is pre-filled; Qt.callLater gives the password field
+              # an active focus after the greeter has completed construction.
               for KEY in n e b u l a; do
                 printf 'sendkey %s 300\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
                 sleep 0.5
               done
-              sleep 1
-              # Preserve a pre-submit screenshot to verify that keyboard input reached the password widget.
+              sleep 2
               PASSWORD_SCREEN="vm-test/${MODE}-password-entered.ppm"
               printf 'screendump %s\n' "$PASSWORD_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$PASSWORD_SCREEN"
+              # Read only the non-sensitive input length marker from SDDM's
+              # journal; never log or expose the password itself.
+              INPUT_SEEN=0
+              for attempt in $(seq 1 10); do
+                if journalctl -b --no-pager 2>/dev/null | grep -q 'NEBULA_PASSWORD_INPUT_LENGTH=6'; then
+                  INPUT_SEEN=1
+                  break
+                fi
+                sleep 1
+              done
+              if [ "$INPUT_SEEN" -ne 1 ]; then
+                echo "$MODE: QEMU keyboard input did not reach the SDDM password TextInput."
+                journalctl -b --no-pager 2>/dev/null | grep 'NEBULA_PASSWORD_INPUT_LENGTH' | tail -n 20 || true
+                return 1
+              fi
+              echo "$MODE: password field received six characters; proceeding to authentication test."
               printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 5
+              if journalctl -b --no-pager 2>/dev/null | grep -q 'NEBULA_LOGIN_SUBMITTED'; then
+                echo "$MODE: SDDM QML submitted the login request."
+              else
+                echo "$MODE: Enter did not trigger SDDM login submission."
+                return 1
+              fi
               # Allow authentication and Plasma X11 to finish starting after login.
               sleep 120
               DESKTOP_SCREEN="vm-test/${MODE}-desktop-screen.ppm"
