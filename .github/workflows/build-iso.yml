@@ -332,18 +332,22 @@ jobs:
               # Clear any partial input and wait for the shell prompt before typing.
               printf 'sendkey ctrl+c\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 2
-              # Force a known US guest keymap before typing the Debian launcher.
-              # QEMU sendkey emits physical key positions; the live desktop defaults to Slovak.
-              printf 'sendkey s e t x k b m a p space u s ret\\n' | socat - "UNIX-CONNECT:$MONITOR"
+              # QEMU HMP sendkey accepts one key/chord per command, not a whitespace-separated string.
+              # Type setxkbmap us one physical key at a time; all characters in this command
+              # are identical on the Slovak and US layouts.
+              for KEY in s e t x k b m a p space u s; do
+                printf 'sendkey %s\\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                sleep 0.25
+              done
+              printf 'sendkey ret\\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 2
-              # Use the same privileged Debian launcher as the desktop shortcut.
-              {
-                for KEY in c a l a m a r e s minus i n s t a l l minus d e b i a n; do
-                  printf 'sendkey %s\\n' "$KEY"
-                  sleep 0.8
-                done
-                printf 'sendkey ret\\n'
-              } | socat - "UNIX-CONNECT:$MONITOR"
+              # Launch the same privileged Debian wrapper used by the NEBULA desktop shortcut.
+              # Send each key separately; a hyphen in a single HMP sendkey command means a chord.
+              for KEY in c a l a m a r e s minus i n s t a l l minus d e b i a n; do
+                printf 'sendkey %s\\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                sleep 0.35
+              done
+              printf 'sendkey ret\\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 60
               INSTALLER_SCREEN="vm-test/${MODE}-installer-launch.ppm"
               printf 'screendump %s\n' "$INSTALLER_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
