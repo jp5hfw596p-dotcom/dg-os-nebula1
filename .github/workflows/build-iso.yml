@@ -314,25 +314,26 @@ jobs:
               fi
               echo "NEBULA_DESKTOP_LOGIN_TEST=${MODE}_PASSED"
               cat "$OCR_TEXT"
-              # Launch via QEMU monitor key events; do not require host xdotool/procps.
-              printf 'sendkey alt-f2\n' | socat - "UNIX-CONNECT:$MONITOR"
-              sleep 2
-              for KEY in c a l a m a r e s minus i n s t a l l minus d e b i a n; do
+              # Open a terminal and launch the actual Calamares binary.
+              # This avoids Plasma's runner treating hyphens as search syntax.
+              printf 'sendkey ctrl-alt-t\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 4
+              for KEY in c a l a m a r e s; do
                 printf 'sendkey %s\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
-                sleep 0.2
+                sleep 0.25
               done
               printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
-              sleep 30
+              sleep 35
               INSTALLER_SCREEN="vm-test/${MODE}-installer-launch.ppm"
               printf 'screendump %s\n' "$INSTALLER_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$INSTALLER_SCREEN"
               tesseract "$INSTALLER_SCREEN" "vm-test/${MODE}-installer-launch-ocr" --psm 11 2>/dev/null
               cat "vm-test/${MODE}-installer-launch-ocr.txt"
-              if ! grep -Eiq 'Calamares|Install|Welcome|DG OS NEBULA' "vm-test/${MODE}-installer-launch-ocr.txt"; then
-                echo "$MODE installer screenshot did not show recognizable installer content."
+              if ! grep -Eiq 'Welcome to Calamares|Calamares Installer|Calamares.*Welcome|Select language|Choose your language' "vm-test/${MODE}-installer-launch-ocr.txt"; then
+                echo "$MODE screenshot did not prove that the Calamares window is open."
                 return 1
               fi
-              echo "NEBULA_INSTALLER_LAUNCH_TEST=${MODE}_SCREEN_CONFIRMED"
+              echo "NEBULA_INSTALLER_LAUNCH_TEST=${MODE}_CALAMARES_WINDOW_CONFIRMED"
             else
               echo "$MODE QEMU monitor socket did not appear."
             fi
