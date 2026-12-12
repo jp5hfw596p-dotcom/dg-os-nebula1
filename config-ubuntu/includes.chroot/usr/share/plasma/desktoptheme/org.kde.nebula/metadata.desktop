@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=DG OS NEBULA
+Comment=Neon glass desktop theme for DG OS NEBULA
+X-KDE-PluginInfo-Name=org.kde.nebula
+X-KDE-PluginInfo-Author=DG OS Project
+X-KDE-PluginInfo-Version=1.2
+X-KDE-PluginInfo-License=GPL-3.0-or-later
+Type=Service
+X-KDE-ServiceTypes=Plasma/Theme
