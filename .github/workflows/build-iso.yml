@@ -318,19 +318,25 @@ jobs:
               # Open the application launcher, then dismiss it so the terminal has focus.
               # Ctrl+Alt+T can leave Plasma's command runner above Konsole on some firmware boots.
               printf 'sendkey ctrl-alt-t\n' | socat - "UNIX-CONNECT:$MONITOR"
-              sleep 3
+              # Konsole can take several seconds to become the active X11 window.
+              # Earlier captures showed that the first three characters were lost
+              # while the terminal was still opening (the shell received "mares").
+              sleep 10
               printf 'sendkey esc\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 2
+              # Clear any partial input and wait for the shell prompt before typing.
+              printf 'sendkey ctrl+c\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 2
               # Send the command over one persistent monitor connection; verify the real
               # Calamares window below rather than accepting a launcher/search result.
               {
                 for KEY in c a l a m a r e s; do
                   printf 'sendkey %s\n' "$KEY"
-                  sleep 1.2
+                  sleep 1.5
                 done
                 printf 'sendkey ret\n'
               } | socat - "UNIX-CONNECT:$MONITOR"
-              sleep 45
+              sleep 60
               INSTALLER_SCREEN="vm-test/${MODE}-installer-launch.ppm"
               printf 'screendump %s\n' "$INSTALLER_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$INSTALLER_SCREEN"
