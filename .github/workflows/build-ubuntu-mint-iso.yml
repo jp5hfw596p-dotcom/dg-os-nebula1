@@ -33,10 +33,58 @@ jobs:
             grub-pc-bin grub-efi-amd64-bin grub-efi-ia32-bin \
             mtools dosfstools rsync ca-certificates \
             firmware-sof-signed qemu-system-x86 qemu-utils ovmf \
-            socat librsvg2-bin fonts-dejavu-core
+            socat librsvg2-bin fonts-dejavu-core python3-pil
 
       - name: Check out NEBULA source
         uses: actions/checkout@v4
+
+      - name: Prepare the original NEBULA emblem and wallpaper
+        run: |
+          set -eu
+          SOURCE="assets/brand/901F7F47-638C-43EB-9114-0211B4B8818C.png"
+          test -s "$SOURCE"
+          mkdir -p config/includes.chroot/usr/share/icons/hicolor/512x512/apps
+          python3 - <<'PY'
+          from PIL import Image
+          from collections import deque
+          import os
+          src = Image.open("assets/brand/901F7F47-638C-43EB-9114-0211B4B8818C.png").convert("RGBA")
+          px = src.load()
+          w, h = src.size
+          seen = bytearray(w*h)
+          q = deque()
+          def near_white(p):
+              r,g,b,a = p
+              return a > 0 and r >= 242 and g >= 242 and b >= 242
+          for x in range(w):
+              for y in (0,h-1):
+                  i=y*w+x
+                  if not seen[i] and near_white(px[x,y]):
+                      seen[i]=1; q.append((x,y))
+          for y in range(h):
+              for x in (0,w-1):
+                  i=y*w+x
+                  if not seen[i] and near_white(px[x,y]):
+                      seen[i]=1; q.append((x,y))
+          while q:
+              x,y=q.popleft()
+              px[x,y]=(px[x,y][0],px[x,y][1],px[x,y][2],0)
+              for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+                  if 0 <= nx < w and 0 <= ny < h:
+                      i=ny*w+nx
+                      if not seen[i] and near_white(px[nx,ny]):
+                          seen[i]=1; q.append((nx,ny))
+          icon="config/includes.chroot/usr/share/icons/hicolor/512x512/apps/dg-os-nebula.png"
+          src.save(icon, "PNG", optimize=True)
+          wallpaper="config/includes.chroot/usr/share/backgrounds/dg-os-nebula-wallpaper.jpg"
+          base=Image.open(wallpaper).convert("RGBA")
+          logo=src.copy()
+          logo.thumbnail((int(base.width*0.34), int(base.height*0.55)), Image.Resampling.LANCZOS)
+          base.alpha_composite(logo, ((base.width-logo.width)//2, int(base.height*0.43-logo.height/2)))
+          base.convert("RGB").save(wallpaper, "JPEG", quality=96, optimize=True)
+          print(f"NEBULA emblem prepared from original source ({w}x{h}).")
+          PY
+          test -s config/includes.chroot/usr/share/icons/hicolor/512x512/apps/dg-os-nebula.png
 
       - name: Build the pinned genuine Linux Mint installer package
         run: |
@@ -99,12 +147,11 @@ jobs:
             --mirror-chroot-security http://security.ubuntu.com/ubuntu/ \
             --mirror-binary-security http://security.ubuntu.com/ubuntu/ \
             --security true \
-            --updates true \
             --architectures amd64 \
             --archive-areas "main universe restricted multiverse" \
             --binary-images iso-hybrid \
-            --bootloaders "syslinux grub-efi" \
-            --uefi-secure-boot auto \
+            --bootloader syslinux \
+            --initramfs casper \
             --debian-installer false \
             --linux-packages linux-image \
             --firmware-chroot false \
