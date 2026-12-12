@@ -1,9 +1,12 @@
 import QtQuick 2.15
+import QtQuick.Window 2.15
 
 Rectangle {
     id: root
-    width: 1920
-    height: 1080
+    // Match the actual display geometry; fixed 1920x1080 dimensions clipped
+    // the login controls on the 1280x720 QEMU framebuffer.
+    width: Screen.width
+    height: Screen.height
     color: "#03091a"
     focus: true
 
@@ -120,7 +123,7 @@ Rectangle {
         width: Math.min(470, root.width * 0.88)
         height: 370
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: 125
+        anchors.verticalCenterOffset: 35
         radius: 22
         color: "#e607152f"
         border.width: 1
