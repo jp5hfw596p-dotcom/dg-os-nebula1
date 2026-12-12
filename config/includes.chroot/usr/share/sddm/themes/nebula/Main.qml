@@ -182,7 +182,11 @@ Rectangle {
                         color: "#a9b8d1"; font.pixelSize: 17
                         visible: password.text.length === 0
                     }
-                    onAccepted: sddm.login(username.text, password.text, sessionModel.lastIndex)
+                    onTextChanged: console.log("NEBULA_PASSWORD_INPUT_LENGTH=" + password.text.length)
+                    onAccepted: {
+                        console.log("NEBULA_LOGIN_SUBMITTED user=" + username.text)
+                        sddm.login(username.text, password.text, sessionModel.lastIndex)
+                    }
                 }
             }
             Text {
@@ -234,6 +238,6 @@ Rectangle {
         }
     }
     // Username is pre-filled, so focus the password field for keyboard-first login.
-    Component.onCompleted: password.forceActiveFocus()
+    Component.onCompleted: Qt.callLater(function() { password.forceActiveFocus() })
     Keys.onReturnPressed: sddm.login(username.text, password.text, sessionModel.lastIndex)
 }
