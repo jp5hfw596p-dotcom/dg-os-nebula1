@@ -326,16 +326,16 @@ jobs:
               # Main.qml explicitly focuses the password TextInput after greeter startup.
               # Verify the actual PAM session instead of OCRing a counter that is not in the UI.
               for KEY in n e b u l a; do
-                printf 'sendkey %s 300\\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                printf 'sendkey %s 300\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
                 sleep 0.5
               done
               sleep 2
               PASSWORD_SCREEN="vm-test/${MODE}-password-entered.ppm"
-              printf 'screendump %s\\n' "$PASSWORD_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
+              printf 'screendump %s\n' "$PASSWORD_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$PASSWORD_SCREEN"
-              printf 'sendkey ret\\n' | socat - "UNIX-CONNECT:$MONITOR"
+              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
               sleep 12
-              if ! grep -Eq 'pam_unix\\(sddm:auth\\)|session opened for user nebula' "$LOG"; then
+              if ! grep -Eq 'pam_unix\(sddm:auth\)|session opened for user nebula' "$LOG"; then
                 echo "$MODE: no SDDM/PAM authentication event was recorded after submitting the live password."
                 tail -n 100 "$LOG" || true
                 return 1
@@ -345,7 +345,8 @@ jobs:
                 tail -n 100 "$LOG" || true
                 return 1
               fi
-              printf 'screendump vm-test/${MODE}-after-submit.ppm\\n' | socat - "UNIX-CONNECT:$MONITOR"              tesseract "vm-test/${MODE}-after-submit.ppm" "vm-test/${MODE}-after-submit-ocr" --psm 11 2>/dev/null
+              printf 'screendump vm-test/${MODE}-after-submit.ppm\n' | socat - "UNIX-CONNECT:$MONITOR"
+              tesseract "vm-test/${MODE}-after-submit.ppm" "vm-test/${MODE}-after-submit-ocr" --psm 11 2>/dev/null
               AFTER_OCR="vm-test/${MODE}-after-submit-ocr.txt"
               if grep -Eiq 'Prihl[aá]senie sa nepodarilo|Skontrolujte údaje' "$AFTER_OCR"; then
                 echo "$MODE: keyboard input reached QML, but SDDM/PAM rejected the login."
