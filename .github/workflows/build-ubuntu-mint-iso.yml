@@ -74,33 +74,21 @@ jobs:
           print("Guarded both obsolete Ubuntu gfxboot overlays for live-build theme.")
           PY
 
-      - name: Install legacy ISOLINUX paths expected by Ubuntu live-build
+      - name: Stage ISOLINUX assets inside live-build chroot
         run: |
           set -eu
-          # Ubuntu Noble ships ISOLINUX assets under /usr/lib, while this
-          # live-build generation still looks for the historical /root/isolinux path.
-          sudo install -d /root/isolinux
-          for candidate in \
-            /usr/lib/ISOLINUX/isolinux.bin \
-            /usr/lib/syslinux/isolinux.bin \
-            /usr/lib/ISOLINUX/isolinux-debug.bin; do
-            if [ -s "$candidate" ]; then
-              sudo install -m 0644 "$candidate" /root/isolinux/isolinux.bin
-              break
-            fi
-          done
-          for candidate in \
-            /usr/lib/ISOLINUX/vesamenu.c32 \
-            /usr/lib/syslinux/modules/bios/vesamenu.c32 \
-            /usr/lib/syslinux/vesamenu.c32; do
-            if [ -s "$candidate" ]; then
-              sudo install -m 0644 "$candidate" /root/isolinux/vesamenu.c32
-              break
-            fi
-          done
-          test -s /root/isolinux/isolinux.bin
-          test -s /root/isolinux/vesamenu.c32
-          echo "Legacy ISOLINUX compatibility paths populated from Noble packages."
+          # The syslinux package post-install runs inside live-build's chroot and
+          # expects these historical files under /root/isolinux there.
+          ISOLINUX_BIN=/usr/lib/ISOLINUX/isolinux.bin
+          VESAMENU=/usr/lib/syslinux/modules/bios/vesamenu.c32
+          test -s "$ISOLINUX_BIN"
+          test -s "$VESAMENU"
+          sudo install -d build-ubuntu/chroot/root/isolinux
+          sudo install -m 0644 "$ISOLINUX_BIN" build-ubuntu/chroot/root/isolinux/isolinux.bin
+          sudo install -m 0644 "$VESAMENU" build-ubuntu/chroot/root/isolinux/vesamenu.c32
+          sudo test -s build-ubuntu/chroot/root/isolinux/isolinux.bin
+          sudo test -s build-ubuntu/chroot/root/isolinux/vesamenu.c32
+          echo "ISOLINUX assets staged in the actual live-build chroot."
 
       - name: Check out NEBULA source
         uses: actions/checkout@v4
