@@ -164,6 +164,19 @@ jobs:
           grep -Fq 'PASSWORD_LENGTHS = (1, 2147483647)' usr/lib/live-installer/main.py
           grep -Fq 'if len(value) == 0:' usr/lib/live-installer/main.py
           grep -Fq 'This field cannot be empty.' usr/lib/live-installer/main.py
+          # Ubuntu Noble does not publish Mint's grub-efi-amd64-unsigned package.
+          # Use Ubuntu's signed GRUB + shim set instead.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("usr/lib/live-installer/installer.py")
+          source = path.read_text()
+          old = 'pkgs_to_install = ["grub-efi-amd64-bin", "grub-efi-amd64-unsigned", "grub-efi-amd64-signed", "shim-signed"]'
+          new = 'pkgs_to_install = ["grub-efi-amd64-bin", "grub-efi-amd64-signed", "shim-signed"]'
+          if source.count(old) != 1:
+              raise SystemExit("Could not uniquely locate Mint's UEFI package list")
+          path.write_text(source.replace(old, new, 1))
+          PY
+          grep -Fq 'pkgs_to_install = ["grub-efi-amd64-bin", "grub-efi-amd64-signed", "shim-signed"]' usr/lib/live-installer/installer.py
           dpkg-buildpackage -us -uc -b
           DEB="$(find .. -maxdepth 1 -type f -name 'live-installer_*.deb' -print -quit)"
           test -n "$DEB"
@@ -295,7 +308,7 @@ jobs:
           test -s /tmp/nebula-iso/casper/filesystem.squashfs
           sudo unsquashfs -s /tmp/nebula-iso/casper/filesystem.squashfs
           # The Mint installer needs signed UEFI packages available offline on the ISO.
-          for PACKAGE in grub-efi-amd64-bin grub-efi-amd64-unsigned grub-efi-amd64-signed shim-signed; do
+          for PACKAGE in grub-efi-amd64-bin grub-efi-amd64-signed shim-signed; do
             if ! find /tmp/nebula-iso/pool -type f -name "${PACKAGE}_*.deb" -print -quit | grep -q .; then
               echo "Required offline UEFI installer package missing from ISO pool: ${PACKAGE}"
               exit 1
