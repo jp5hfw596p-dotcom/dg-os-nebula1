@@ -53,6 +53,7 @@ grub-pc-bin
 grub-efi-amd64
 grub-efi-amd64-bin
 grub-efi-amd64-signed
+grub-efi-amd64-unsigned
 shim-signed
 ubuntu-system-adjustments
 sudo
