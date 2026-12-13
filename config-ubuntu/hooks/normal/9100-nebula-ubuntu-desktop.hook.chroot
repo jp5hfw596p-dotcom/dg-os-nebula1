@@ -12,6 +12,7 @@ done
 
 # The live-installer executable is the genuine Linux Mint installer package.
 test -x /usr/bin/live-installer
+grep -Fq 'Exec=sudo /usr/bin/live-installer' /usr/share/applications/nebula-installer.desktop
 test -s /usr/lib/live-installer/main.py
 grep -Fq 'IS_MINT = distro.id() == "ubuntu"' /usr/lib/live-installer/main.py
 grep -Fq 'PASSWORD_LENGTHS = (1, 2147483647)' /usr/lib/live-installer/main.py
@@ -71,7 +72,7 @@ cat > /etc/skel/Desktop/Install-DG-OS-NEBULA.desktop <<'DESKTOP_EOF'
 Type=Application
 Name=Inštalovať DG OS NEBULA
 Icon=dg-os-nebula
-Exec=live-installer
+Exec=sudo /usr/bin/live-installer
 Terminal=false
 Categories=System;
 DESKTOP_EOF
