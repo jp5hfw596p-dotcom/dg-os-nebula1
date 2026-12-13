@@ -333,12 +333,12 @@ jobs:
           test -s /usr/share/OVMF/OVMF_VARS.fd
           cp /usr/share/OVMF/OVMF_VARS.fd /tmp/nebula-OVMF_VARS.fd
           set +e
-          timeout 180s qemu-system-x86_64 \\
-            -machine q35,accel=tcg -cpu max -m 4096 -smp 2 \\
-            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE.fd \\
-            -drive if=pflash,format=raw,file=/tmp/nebula-OVMF_VARS.fd \\
-            -cdrom NEBULA-Ubuntu-24.04-amd64.iso -boot d \\
-            -display none -monitor none -serial file:qemu-uefi.log \\
+          timeout 180s qemu-system-x86_64 \
+            -machine q35,accel=tcg -cpu max -m 4096 -smp 2 \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE.fd \
+            -drive if=pflash,format=raw,file=/tmp/nebula-OVMF_VARS.fd \
+            -cdrom NEBULA-Ubuntu-24.04-amd64.iso -boot d \
+            -display none -monitor none -serial file:qemu-uefi.log \
             -no-reboot -no-shutdown
           QEMU_STATUS=$?
           set -e
@@ -360,6 +360,7 @@ jobs:
             NEBULA-Ubuntu-24.04-amd64.iso.sha256
             build-ubuntu.log
             qemu-bios.log
+            qemu-uefi.log
             live-installer-upstream-commit.txt
           if-no-files-found: ignore
           retention-days: 14
