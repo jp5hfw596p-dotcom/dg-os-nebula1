@@ -12,6 +12,7 @@ done
 
 # The live-installer executable is the genuine Linux Mint installer package.
 test -x /usr/bin/live-installer
+chmod 0755 /usr/share/ubuntu-system-adjustments/systemd/adjust-grub-title
 test -x /usr/share/ubuntu-system-adjustments/systemd/adjust-grub-title
 grep -Fq 'Exec=sudo /usr/bin/live-installer' /usr/share/applications/nebula-installer.desktop
 test -s /usr/lib/live-installer/main.py
