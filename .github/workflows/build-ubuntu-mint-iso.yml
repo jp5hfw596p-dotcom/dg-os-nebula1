@@ -326,6 +326,30 @@ jobs:
           grep -Eiq 'casper|Ubuntu|systemd' qemu-bios.log
           echo "QEMU BIOS boot smoke test reached Ubuntu/Casper boot path."
 
+      - name: QEMU UEFI boot smoke test (OVMF, no physical disks attached)
+        run: |
+          set -eu
+          test -s /usr/share/OVMF/OVMF_CODE.fd
+          test -s /usr/share/OVMF/OVMF_VARS.fd
+          cp /usr/share/OVMF/OVMF_VARS.fd /tmp/nebula-OVMF_VARS.fd
+          set +e
+          timeout 180s qemu-system-x86_64 \\
+            -machine q35,accel=tcg -cpu max -m 4096 -smp 2 \\
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE.fd \\
+            -drive if=pflash,format=raw,file=/tmp/nebula-OVMF_VARS.fd \\
+            -cdrom NEBULA-Ubuntu-24.04-amd64.iso -boot d \\
+            -display none -monitor none -serial file:qemu-uefi.log \\
+            -no-reboot -no-shutdown
+          QEMU_STATUS=$?
+          set -e
+          if [ "$QEMU_STATUS" -ne 0 ] && [ "$QEMU_STATUS" -ne 124 ]; then
+            echo "QEMU UEFI exited unexpectedly: $QEMU_STATUS"
+            cat qemu-uefi.log || true
+            exit 1
+          fi
+          grep -Eiq 'casper|Ubuntu|systemd' qemu-uefi.log
+          echo "QEMU UEFI boot smoke test reached Ubuntu/Casper boot path."
+
       - name: Upload ISO, checksum and diagnostic evidence
         if: always()
         uses: actions/upload-artifact@v4
