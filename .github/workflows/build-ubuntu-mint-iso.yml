@@ -66,7 +66,11 @@ jobs:
           if patched < 2:
               raise SystemExit(f"Expected at least two Ubuntu gfxboot overlays, patched {patched}")
           print(f"Guarded {patched} Ubuntu gfxboot overlays for live-build theme.")
+          original_mode = path.stat().st_mode
           path.write_text("\\n".join(output) + "\\n")
+          path.chmod(original_mode)
+          if not (path.stat().st_mode & 0o111):
+              raise SystemExit("Patched lb_binary_syslinux lost its executable bit")
           print("Guarded both obsolete Ubuntu gfxboot overlays for live-build theme.")
           PY
 
