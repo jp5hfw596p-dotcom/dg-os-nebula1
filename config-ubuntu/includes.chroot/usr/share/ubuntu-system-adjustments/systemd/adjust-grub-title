@@ -1,0 +1,7 @@
+#!/bin/sh
+# NEBULA compatibility shim for Linux Mint live-installer on Ubuntu.
+# Ubuntu's GRUB menu already has the correct distribution title; no Mint
+# title rewrite is required. Keep this helper as a successful no-op because
+# upstream live-installer calls it during installation and final boot checks.
+set -eu
+exit 0
