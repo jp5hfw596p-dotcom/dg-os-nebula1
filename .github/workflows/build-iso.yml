@@ -322,32 +322,30 @@ jobs:
               fi
               sleep 3
               printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
-              # Phase 1: keyboard-only focus and input. This avoids conflating
-              # QEMU pointer-coordinate behavior with SDDM/PAM authentication.
-              # Username is pre-filled; Qt.callLater gives the password field
-              # an active focus after the greeter has completed construction.
+              # The disposable NEBULA live account uses the documented test password "nebula".
+              # Main.qml explicitly focuses the password TextInput after greeter startup.
+              # Verify the actual PAM session instead of OCRing a counter that is not in the UI.
               for KEY in n e b u l a; do
-                printf 'sendkey %s 300\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
+                printf 'sendkey %s 300\\n' "$KEY" | socat - "UNIX-CONNECT:$MONITOR"
                 sleep 0.5
               done
               sleep 2
               PASSWORD_SCREEN="vm-test/${MODE}-password-entered.ppm"
-              printf 'screendump %s\n' "$PASSWORD_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
+              printf 'screendump %s\\n' "$PASSWORD_SCREEN" | socat - "UNIX-CONNECT:$MONITOR"
               test -s "$PASSWORD_SCREEN"
-              # OCR the temporary, non-sensitive on-screen counter. This proves
-              # that key events reached the password TextInput before PAM runs.
-              tesseract "$PASSWORD_SCREEN" "vm-test/${MODE}-password-ocr" --psm 11 2>/dev/null
-              INPUT_OCR="vm-test/${MODE}-password-ocr.txt"
-              if ! grep -Eq 'Vstup: *6/6|Vstup: *6 / 6' "$INPUT_OCR"; then
-                echo "$MODE: keyboard input did not reach the password field (expected visible counter 6/6)."
-                cat "$INPUT_OCR"
+              printf 'sendkey ret\\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 12
+              if ! grep -Eq 'pam_unix\\(sddm:auth\\)|session opened for user nebula' "$LOG"; then
+                echo "$MODE: no SDDM/PAM authentication event was recorded after submitting the live password."
+                tail -n 100 "$LOG" || true
                 return 1
               fi
-              echo "$MODE: password field received six characters; proceeding to authentication test."
-              printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$MONITOR"
-              sleep 8
-              printf 'screendump vm-test/${MODE}-after-submit.ppm\n' | socat - "UNIX-CONNECT:$MONITOR"
-              tesseract "vm-test/${MODE}-after-submit.ppm" "vm-test/${MODE}-after-submit-ocr" --psm 11 2>/dev/null
+              if ! grep -q 'session opened for user nebula' "$LOG"; then
+                echo "$MODE: SDDM attempted authentication but did not open the nebula session."
+                tail -n 100 "$LOG" || true
+                return 1
+              fi
+              printf 'screendump vm-test/${MODE}-after-submit.ppm\\n' | socat - "UNIX-CONNECT:$MONITOR"              tesseract "vm-test/${MODE}-after-submit.ppm" "vm-test/${MODE}-after-submit-ocr" --psm 11 2>/dev/null
               AFTER_OCR="vm-test/${MODE}-after-submit-ocr.txt"
               if grep -Eiq 'Prihl[aá]senie sa nepodarilo|Skontrolujte údaje' "$AFTER_OCR"; then
                 echo "$MODE: keyboard input reached QML, but SDDM/PAM rejected the login."
