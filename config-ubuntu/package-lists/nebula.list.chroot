@@ -55,7 +55,6 @@ grub-efi-amd64-bin
 grub-efi-amd64-signed
 grub-efi-amd64-unsigned
 shim-signed
-ubuntu-system-adjustments
 sudo
 curl
 wget
