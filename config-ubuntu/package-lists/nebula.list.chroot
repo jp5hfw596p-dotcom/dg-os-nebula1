@@ -48,8 +48,13 @@ e2fsprogs
 btrfs-progs
 xfsprogs
 ntfs-3g
+grub-pc
 grub-pc-bin
+grub-efi-amd64
 grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
+ubuntu-system-adjustments
 sudo
 curl
 wget
