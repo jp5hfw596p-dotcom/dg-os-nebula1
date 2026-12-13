@@ -2,6 +2,6 @@
 Type=Application
 Name=Inštalovať DG OS NEBULA
 Icon=dg-os-nebula
-Exec=live-installer
+Exec=sudo /usr/bin/live-installer
 Terminal=false
 Categories=System;
