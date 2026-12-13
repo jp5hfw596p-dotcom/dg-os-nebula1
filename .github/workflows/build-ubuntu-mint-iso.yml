@@ -147,7 +147,20 @@ jobs:
               raise SystemExit("Could not locate the pinned upstream Ubuntu/Mint detection line")
           path.write_text(source.replace(old, new, 1))
           PY
+          # The upstream Mint bootloader verifier only recognises Mint menu entries.
+          # Ubuntu-based NEBULA installs need Ubuntu GRUB entries to count as success.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("usr/lib/live-installer/installer.py")
+          source = path.read_text()
+          old = 'if ("menuentry" in line and ("class linuxmint" in line or "Linux Mint" in line or "LMDE" in line)):'
+          new = 'if ("menuentry" in line and ("class linuxmint" in line or "Linux Mint" in line or "LMDE" in line or "Ubuntu" in line)):'
+          if source.count(old) != 1:
+              raise SystemExit("Could not uniquely locate upstream GRUB menu-entry verification")
+          path.write_text(source.replace(old, new, 1))
+          PY
           grep -Fq 'IS_MINT = distro.id() == "ubuntu"' usr/lib/live-installer/main.py
+          grep -Fq 'or "Ubuntu" in line' usr/lib/live-installer/installer.py
           grep -Fq 'PASSWORD_LENGTHS = (1, 2147483647)' usr/lib/live-installer/main.py
           grep -Fq 'if len(value) == 0:' usr/lib/live-installer/main.py
           grep -Fq 'This field cannot be empty.' usr/lib/live-installer/main.py
