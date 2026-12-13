@@ -74,22 +74,6 @@ jobs:
           print("Guarded both obsolete Ubuntu gfxboot overlays for live-build theme.")
           PY
 
-      - name: Stage ISOLINUX assets inside live-build chroot
-        run: |
-          set -eu
-          # The syslinux package post-install runs inside live-build's chroot and
-          # expects these historical files under /root/isolinux there.
-          ISOLINUX_BIN=/usr/lib/ISOLINUX/isolinux.bin
-          VESAMENU=/usr/lib/syslinux/modules/bios/vesamenu.c32
-          test -s "$ISOLINUX_BIN"
-          test -s "$VESAMENU"
-          sudo install -d build-ubuntu/chroot/root/isolinux
-          sudo install -m 0644 "$ISOLINUX_BIN" build-ubuntu/chroot/root/isolinux/isolinux.bin
-          sudo install -m 0644 "$VESAMENU" build-ubuntu/chroot/root/isolinux/vesamenu.c32
-          sudo test -s build-ubuntu/chroot/root/isolinux/isolinux.bin
-          sudo test -s build-ubuntu/chroot/root/isolinux/vesamenu.c32
-          echo "ISOLINUX assets staged in the actual live-build chroot."
-
       - name: Check out NEBULA source
         uses: actions/checkout@v4
 
@@ -298,6 +282,22 @@ jobs:
             --iso-publisher "DG OS Project" \
             --iso-volume "NEBULA_UBUNTU" \
             --bootappend-live "boot=casper username=nebula hostname=nebula locales=sk_SK.UTF-8,en_IE.UTF-8 keyboard-layouts=sk,us console=ttyS0,115200n8 loglevel=7 systemd.show_status=1"
+
+      - name: Stage ISOLINUX assets inside live-build chroot
+        run: |
+          set -eu
+          # The syslinux package post-install runs inside live-build's chroot and
+          # expects these historical files under /root/isolinux there.
+          ISOLINUX_BIN=/usr/lib/ISOLINUX/isolinux.bin
+          VESAMENU=/usr/lib/syslinux/modules/bios/vesamenu.c32
+          test -s "$ISOLINUX_BIN"
+          test -s "$VESAMENU"
+          sudo install -d build-ubuntu/chroot/root/isolinux
+          sudo install -m 0644 "$ISOLINUX_BIN" build-ubuntu/chroot/root/isolinux/isolinux.bin
+          sudo install -m 0644 "$VESAMENU" build-ubuntu/chroot/root/isolinux/vesamenu.c32
+          sudo test -s build-ubuntu/chroot/root/isolinux/isolinux.bin
+          sudo test -s build-ubuntu/chroot/root/isolinux/vesamenu.c32
+          echo "ISOLINUX assets staged in the actual live-build chroot."
 
       - name: Reinstall and verify Syslinux helper immediately before ISO build
         run: |
