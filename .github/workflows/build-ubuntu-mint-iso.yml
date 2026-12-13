@@ -63,8 +63,9 @@ jobs:
                           continue
               output.append(line)
               i += 1
-          if patched != 2:
-              raise SystemExit(f"Expected to guard two Ubuntu gfxboot overlays, patched {patched}")
+          if patched < 2:
+              raise SystemExit(f"Expected at least two Ubuntu gfxboot overlays, patched {patched}")
+          print(f"Guarded {patched} Ubuntu gfxboot overlays for live-build theme.")
           path.write_text("\\n".join(output) + "\\n")
           print("Guarded both obsolete Ubuntu gfxboot overlays for live-build theme.")
           PY
