@@ -48,12 +48,10 @@ e2fsprogs
 btrfs-progs
 xfsprogs
 ntfs-3g
+# BIOS GRUB is installed in the live system. UEFI GRUB and shim are
+# shipped separately in mint-installer.list.binary for offline installation.
 grub-pc
 grub-pc-bin
-grub-efi-amd64
-grub-efi-amd64-bin
-grub-efi-amd64-signed
-shim-signed
 sudo
 curl
 wget
