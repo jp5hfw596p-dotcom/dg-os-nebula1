@@ -156,7 +156,7 @@ Rectangle {
                     anchors.leftMargin: 14; anchors.rightMargin: 14
                     verticalAlignment: TextInput.AlignVCenter
                     text: (userModel.lastUser && userModel.lastUser.length > 0) ? userModel.lastUser : "nebula"
-                    color: "white"; font.pixelSize: 17; selectByMouse: true; focus: true
+                    color: "white"; font.pixelSize: 17; selectByMouse: true
                     Text {
                         anchors.fill: parent; verticalAlignment: Text.AlignVCenter
                         text: username.text.length === 0 ? "Používateľ" : ""
@@ -178,6 +178,7 @@ Rectangle {
                     verticalAlignment: TextInput.AlignVCenter
                     color: "white"; font.pixelSize: 17
                     echoMode: TextInput.Password
+                    focus: true
                     KeyNavigation.backtab: username
                     selectByMouse: true
                     Text {
@@ -237,6 +238,7 @@ Rectangle {
             password.forceActiveFocus()
         }
     }
-    Component.onCompleted: username.forceActiveFocus()
+    // Focus the password input after the greeter has completed construction.
+    Component.onCompleted: Qt.callLater(function() { password.forceActiveFocus() })
     Keys.onReturnPressed: sddm.login(username.text, password.text, sessionModel.lastIndex)
 }
