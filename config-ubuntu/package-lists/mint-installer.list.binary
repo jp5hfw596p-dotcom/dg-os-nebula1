@@ -1,0 +1,6 @@
+# Offline bootloader packages required by Linux Mint live-installer on Ubuntu.
+# The installer copies these packages from /cdrom/pool during UEFI setup.
+grub-efi-amd64-bin
+grub-efi-amd64-unsigned
+grub-efi-amd64-signed
+shim-signed
