@@ -322,6 +322,12 @@ jobs:
               fi
               sleep 3
               printf 'screendump %s\n' "$SCREEN" | socat - "UNIX-CONNECT:$MONITOR" || true
+              # Move the virtual pointer down to the password input and click it.
+              printf 'mouse_move 0 108\n' | socat - "UNIX-CONNECT:$MONITOR"
+              printf 'mouse_button 1\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 0.2
+              printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR"
+              sleep 1
               # The disposable NEBULA live account uses the documented test password "nebula".
               # Main.qml explicitly focuses the password TextInput after greeter startup.
               # Verify the actual PAM session instead of OCRing a counter that is not in the UI.
