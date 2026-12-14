@@ -40,10 +40,16 @@ jobs:
       - name: Verify Multiboot2 header
         run: grub-file --is-x86-multiboot2 kernel/build/kernel.elf
 
+      - name: Inspect interrupt return instruction
+        run: |
+          nm -n kernel/build/kernel.elf | grep -E 'irq0_stub|irq1_stub|exception_common|kernel_main|scheduler_task'
+          objdump -d --start-address=0x101100 --stop-address=0x101190 kernel/build/kernel.elf
+
       - name: Boot kernel in QEMU and verify serial marker
         run: make -C kernel test
 
       - name: Upload kernel ISO and serial log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: nebula-kernel-v0.13
