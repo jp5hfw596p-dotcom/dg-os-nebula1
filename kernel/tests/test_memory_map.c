@@ -7,7 +7,7 @@
 
 #define INFO_SIZE 80U
 #define MMAP_OFFSET 8U
-#define MMAP_SIZE 56U
+#define MMAP_SIZE 64U
 
 typedef struct __attribute__((packed)) {
     uint32_t type, size;
@@ -35,7 +35,7 @@ static void make_valid(uint8_t *buf) {
     put_entry(buf, 0U, 0x100000U, 0x3F00000U, 1U);
     put_entry(buf, 1U, 0x4000000U, 0x100000U, 2U);
     tag_t end = {0U, 8U};
-    memcpy(buf + 64U, &end, sizeof(end));
+    memcpy(buf + 72U, &end, sizeof(end));
 }
 
 int main(void) {
@@ -66,7 +66,7 @@ int main(void) {
     assert(nebula_parse_memory_map(buf, sizeof(buf), &stats) == 0);
 
     make_valid(buf);
-    ((tag_t *)(void *)(buf + 64U))->type = 9U;
+    ((tag_t *)(void *)(buf + 72U))->type = 9U;
     assert(nebula_parse_memory_map(buf, sizeof(buf), &stats) == 0);
 
     puts("Memory-map parser unit tests passed.");
