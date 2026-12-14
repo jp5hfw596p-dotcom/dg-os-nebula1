@@ -8,6 +8,8 @@ Wants=live-config.service
 Type=oneshot
 ExecStart=/usr/local/sbin/nebula-live-user
 RemainAfterExit=yes
+StandardOutput=journal+console
+StandardError=journal+console
 
 [Install]
 WantedBy=sddm.service
