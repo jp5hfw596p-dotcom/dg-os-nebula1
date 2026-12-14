@@ -21,19 +21,36 @@ static void reset_tables(void) {
 }
 
 int main(void) {
-    uint64_t physical = 0U;
+    uint64_t physical = 0U, flags = 0U;
     reset_tables();
     assert(nebula_paging_init(pml4, pdpt, pd, (uint64_t *)pool, 4U, false));
+    assert(nebula_paging_nx_available());
 
     assert(nebula_paging_translate(0x00123456ULL, &physical));
     assert(physical == 0x00123456ULL);
+    assert(nebula_paging_get_flags(0x00123456ULL, &flags));
+    assert((flags & NEBULA_PAGE_WRITE) != 0U);
+    assert((flags & NEBULA_PAGE_NO_EXECUTE) == 0U);
 
     /* A 4 KiB remap must split the original 2 MiB identity mapping. */
-    assert(nebula_paging_map(0x00403000ULL, 0x08003000ULL, NEBULA_PAGE_WRITE));
+    assert(nebula_paging_map(0x00403000ULL, 0x08003000ULL,
+                             NEBULA_PAGE_NO_EXECUTE));
     assert(nebula_paging_translate(0x00403123ULL, &physical));
     assert(physical == 0x08003123ULL);
     assert(nebula_paging_translate(0x00404000ULL, &physical));
     assert(physical == 0x00404000ULL);
+    assert(nebula_paging_get_flags(0x00403000ULL, &flags));
+    assert((flags & NEBULA_PAGE_WRITE) == 0U);
+    assert((flags & NEBULA_PAGE_NO_EXECUTE) != 0U);
+    assert(nebula_paging_get_flags(0x00404000ULL, &flags));
+    assert((flags & NEBULA_PAGE_WRITE) != 0U);
+    assert((flags & NEBULA_PAGE_NO_EXECUTE) == 0U);
+
+    /* Remapping the page writable and executable changes only that leaf. */
+    assert(nebula_paging_map(0x00403000ULL, 0x08003000ULL, NEBULA_PAGE_WRITE));
+    assert(nebula_paging_get_flags(0x00403000ULL, &flags));
+    assert((flags & NEBULA_PAGE_WRITE) != 0U);
+    assert((flags & NEBULA_PAGE_NO_EXECUTE) == 0U);
 
     assert(nebula_paging_unmap(0x00403000ULL));
     assert(!nebula_paging_translate(0x00403000ULL, &physical));
@@ -44,8 +61,9 @@ int main(void) {
     assert(!nebula_paging_map(0x00403001ULL, 0x08003000ULL, 0U));
     assert(!nebula_paging_map(0x40000000ULL, 0x08003000ULL, 0U));
     assert(!nebula_paging_map(0x00403000ULL, 0x40000000ULL, 0U));
-    assert(!nebula_paging_map(0x00403000ULL, 0x08003000ULL, 0x200ULL));
+    assert(!nebula_paging_map(0x00403000ULL, 0x08003000ULL, 0x400ULL));
     assert(!nebula_paging_unmap(0x00403001ULL));
+    assert(!nebula_paging_get_flags(0x00403001ULL, NULL));
 
     /* A fresh 2 MiB region can be unmapped and then re-created. */
     assert(nebula_paging_unmap(0x00600000ULL));
@@ -60,6 +78,6 @@ int main(void) {
     assert(nebula_paging_map(0x00200000ULL, 0x02000000ULL, 0U));
     assert(!nebula_paging_map(0x00400000ULL, 0x04000000ULL, 0U));
 
-    puts("Virtual memory paging unit tests passed.");
+    puts("Virtual memory paging permission and NX unit tests passed.");
     return 0;
 }
