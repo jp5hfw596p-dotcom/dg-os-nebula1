@@ -46,7 +46,7 @@ $(BUILD)/interrupts-c.o: kernel/interrupts.c kernel/interrupts.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/heap.o $(BUILD)/interrupts-c.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/interrupts-c.o
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/heap.o $(BUILD)/interrupts-c.o
 	grub-file --is-x86-multiboot2 $@
 
 iso: $(BUILD)/kernel.elf
@@ -76,6 +76,7 @@ test: host-test iso
 		printf 'sendkey v\nsendkey e\nsendkey r\nsendkey s\nsendkey i\nsendkey o\nsendkey n\nsendkey ret\n'; sleep 0.5; \
 		printf 'sendkey m\nsendkey e\nsendkey m\nsendkey i\nsendkey n\nsendkey f\nsendkey o\nsendkey ret\n'; sleep 0.5; \
 		printf 'sendkey p\nsendkey m\nsendkey m\nsendkey ret\n'; sleep 0.5; \
+		printf 'sendkey h\nsendkey e\nsendkey a\nsendkey p\nsendkey ret\n'; sleep 0.5; \
 		printf 'sendkey c\nsendkey l\nsendkey e\nsendkey a\nsendkey r\nsendkey ret\n'; sleep 0.5; \
 		printf 'quit\n'; \
 	} | timeout 20s qemu-system-x86_64 \
@@ -93,6 +94,9 @@ test: host-test iso
 		grep -q NEBULA_TIMER_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing timer marker'; exit 1; }; \
 		grep -q NEBULA_KEYBOARD_CHAR_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing keyboard-character marker'; exit 1; }; \
 		grep -q NEBULA_PMM_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM initialization marker'; exit 1; }; \\n		grep -q NEBULA_HEAP_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap initialization marker'; exit 1; }; \\n		grep -q NEBULA_HEAP_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap allocation marker'; exit 1; }; \\n		grep -q NEBULA_SHELL_HEAP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap shell marker'; exit 1; }; \\
+		grep -q NEBULA_HEAP_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap initialization marker'; exit 1; }; \
+		grep -q NEBULA_HEAP_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap allocation marker'; exit 1; }; \
+		grep -q NEBULA_SHELL_HEAP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap shell marker'; exit 1; }; \
 		grep -q NEBULA_PMM_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM allocation marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_PMM_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM shell marker'; exit 1; }; \
 		grep -q NEBULA_MEMORY_MAP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing memory-map marker'; exit 1; }; \
