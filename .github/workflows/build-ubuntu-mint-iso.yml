@@ -389,6 +389,20 @@ jobs:
           PY
           sh -n /usr/lib/live/build/lb_binary_grub2
           test -x /usr/lib/live/build/lb_binary_grub2
+          # The live-build ISO helper appends a Syslinux-only isohybrid call.
+          # Disable that one line; the build step applies a GRUB2 hybrid MBR
+          # with xorriso immediately after the ISO is assembled.
+          sudo python3 - <<'PY'
+          from pathlib import Path
+          path = Path("/usr/lib/live/build/lb_binary_iso")
+          source = path.read_text()
+          target = "isohybrid ${ISOHYBRID_OPTIONS} ${IMAGE}"
+          if source.count(target) != 1:
+              raise SystemExit(f"Expected one legacy isohybrid invocation, found {source.count(target)}")
+          path.write_text(source.replace(target, "# NEBULA: GRUB2 hybrid MBR is applied with xorriso after lb build.", 1))
+          PY
+          sh -n /usr/lib/live/build/lb_binary_iso
+          grep -Fq 'GRUB2 hybrid MBR is applied with xorriso' /usr/lib/live/build/lb_binary_iso
 
       - name: Build Ubuntu 24.04 NEBULA ISO
         working-directory: build-ubuntu
