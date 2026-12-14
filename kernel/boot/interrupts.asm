@@ -112,9 +112,10 @@ EXCEPTION_NOERR 31
 exception_common:
     cld
     SAVE_CONTEXT
-    ; The two values at the saved stack pointer are vector and error code.
-    mov rdi, [rbx]
-    mov rsi, [rbx + 8]
+    ; SAVE_CONTEXT pushed 15 registers (120 bytes). The exception
+    ; stub's vector and error code are immediately above that saved frame.
+    mov rdi, [rbx + 120]
+    mov rsi, [rbx + 128]
     call exception_handler
 .hang:
     cli
