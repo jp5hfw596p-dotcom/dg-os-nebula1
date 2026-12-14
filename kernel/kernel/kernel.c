@@ -198,6 +198,12 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
         halt_forever();
     }
 
+    nebula_interrupts_init();
+    serial_write("CPU exception handlers: vectors 0-31 installed\n");
+    serial_write("NEBULA_EXCEPTIONS_READY\n");
+    serial_write("Interrupt descriptor table: loaded (IRQ0, IRQ1)\n");
+    serial_write("NEBULA_IDT_OK\n");
+
     serial_write("NEBULA_PMM_BEGIN\n");
     if (!nebula_pmm_init((const void *)(uintptr_t)boot_info, total_size,
                          (uint64_t)(uintptr_t)__kernel_start,
@@ -221,11 +227,6 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write(" bytes usable\n");
     serial_write("Memory map validation: OK\n");
 
-    nebula_interrupts_init();
-    serial_write("CPU exception handlers: vectors 0-31 installed\n");
-    serial_write("NEBULA_EXCEPTIONS_READY\n");
-    serial_write("Interrupt descriptor table: loaded (IRQ0, IRQ1)\n");
-    serial_write("NEBULA_IDT_OK\n");
 
     /* Exercise the real vector-3 gate and verify that iretq resumes here. */
     __asm__ volatile ("int3");
