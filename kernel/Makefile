@@ -36,9 +36,11 @@ test: iso
 		-boot d -display none -monitor none -serial file:$(BUILD)/serial.log \
 		-no-reboot -no-shutdown || status=$$?; \
 		if [ "$$status" -ne 124 ] && [ "$$status" -ne 0 ]; then exit "$$status"; fi; \
+		grep -q 'NEBULA_MEMORY_MAP_OK' $(BUILD)/serial.log || \
+		{ cat $(BUILD)/serial.log; echo 'Memory-map marker missing'; exit 1; }; \
 		grep -q 'NEBULA_KERNEL_OK' $(BUILD)/serial.log || \
 		{ cat $(BUILD)/serial.log; echo 'Kernel boot marker missing'; exit 1; }; \
-		echo 'QEMU boot test passed.'
+		echo 'QEMU boot and memory-map tests passed.'
 
 clean:
 	rm -rf $(BUILD)
