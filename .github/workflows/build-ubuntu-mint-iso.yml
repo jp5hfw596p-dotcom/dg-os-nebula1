@@ -401,6 +401,16 @@ jobs:
           cat ../build-ubuntu.log
           ISO="$(find . -maxdepth 2 -type f -name '*.iso' -print -quit)"
           test -n "$ISO"
+          # live-build's legacy isohybrid step rejects GRUB2 El Torito images.
+          # Re-open the completed ISO with xorriso and add the GRUB2 hybrid MBR
+          # plus a partition table instead of applying the Syslinux-only patch.
+          GRUB2_MBR=/usr/lib/grub/i386-pc/boot_hybrid.img
+          test -s "$GRUB2_MBR"
+          xorriso -indev "$ISO" -outdev "$ISO" \
+            -boot_image any grub2_mbr="$GRUB2_MBR" \
+            -boot_image any partition_table=on \
+            -commit -end
+          xorriso -indev "$ISO" -report_el_torito as_mkisofs
           cp "$ISO" ../NEBULA-Ubuntu-24.04-amd64.iso
           sha256sum ../NEBULA-Ubuntu-24.04-amd64.iso | tee ../NEBULA-Ubuntu-24.04-amd64.iso.sha256
 
