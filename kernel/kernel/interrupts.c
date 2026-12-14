@@ -81,8 +81,13 @@ static void idt_init(void) {
     }
 
     debug_serial("IDT: clear complete\n");
+    debug_serial("IDT: exception table loop begin\n");
     for (uint32_t i = 0U; i < 32U; ++i) {
-        idt_set_gate((uint8_t)i, (uintptr_t)exception_stub_table[i]);
+        const uintptr_t handler = (uintptr_t)exception_stub_table[i];
+        idt_set_gate((uint8_t)i, handler);
+        debug_serial("IDT: vector ");
+        outb(0x3F8U, (uint8_t)(i < 10U ? ('0' + i) : ('A' + i - 10U)));
+        debug_serial(" installed\n");
     }
     debug_serial("IDT: exceptions complete\n");
     idt_set_gate(32U, (uintptr_t)irq0_stub);
