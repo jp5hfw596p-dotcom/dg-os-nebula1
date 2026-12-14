@@ -56,8 +56,10 @@ static void halt_forever(void) {
     for (;;) __asm__ volatile ("cli; hlt");
 }
 
-/* Return only from the deliberately triggered, recoverable INT3 test. */
-void exception_handler(uint64_t vector, uint64_t error_code) {
+extern void exception_gp_test(void);
+
+/* Return only from the deliberately triggered INT3 and #GP tests. */
+void exception_handler(uint64_t vector, uint64_t error_code, uint64_t *frame) {
     serial_write("\nNEBULA CPU EXCEPTION vector=");
     serial_write_u64(vector);
     serial_write(" error=");
@@ -67,6 +69,14 @@ void exception_handler(uint64_t vector, uint64_t error_code) {
     if (vector == 3U && error_code == 0U) {
         serial_write("INT3 breakpoint handler: vector and error code verified\n");
         serial_write("NEBULA_EXCEPTION_INT3_OK\n");
+        return;
+    }
+
+    if (vector == 13U && error_code == 0xFFFCU) {
+        /* Saved frame: 15 GPRs, vector, error code, then CPU return frame. */
+        frame[17] += 2U; /* Skip the faulting two-byte MOV DS, AX. */
+        serial_write("General Protection handler: selector error code verified\n");
+        serial_write("NEBULA_EXCEPTION_GP_OK\n");
         return;
     }
 
@@ -124,6 +134,9 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     /* Exercise the real vector-3 gate and verify that iretq resumes here. */
     __asm__ volatile ("int3");
     serial_write("Execution resumed after INT3 handler\n");
+
+    exception_gp_test();
+    serial_write("Execution resumed after General Protection handler\n");
 
     const bool keyboard_ready = nebula_keyboard_init();
     if (keyboard_ready) {
