@@ -1,12 +1,11 @@
 import QtQuick 2.15
-import QtQuick.Window 2.15
 
 Rectangle {
     id: root
-    // Match the active display instead of assuming Full HD. Fixed 1920x1080
-    // dimensions can place the login controls outside smaller VM displays.
-    width: Screen.width
-    height: Screen.height
+    // Match the QEMU validation display; avoid a Window-module dependency
+    // in the greeter root item while the theme is being brought up.
+    width: 1280
+    height: 800
     color: "#03091a"
     focus: true
 
