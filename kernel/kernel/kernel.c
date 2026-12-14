@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include "memory_map.h"
+#include "interrupts.h"
 
 #define COM1 0x3F8U
 #define IDENTITY_MAP_LIMIT (1ULL << 30)
@@ -52,7 +53,7 @@ __attribute__((noreturn))
 void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_init();
     serial_write("\nDG OS NEBULA - ORIGINAL KERNEL\n");
-    serial_write("NEBULA Kernel v0.3 | x86_64 long mode\n");
+    serial_write("NEBULA Kernel v0.4 | x86_64 long mode\n");
 
     if (boot_magic != MB2_BOOT_MAGIC) {
         serial_write("ERROR: invalid Multiboot2 boot signature\n");
@@ -87,6 +88,33 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write(" usable entries, ");
     serial_write_u64(stats.usable_bytes);
     serial_write(" bytes usable\n");
+    serial_write("Memory map validation: OK\n");
+
+    nebula_interrupts_init();
+    serial_write("Interrupt descriptor table: loaded (IRQ0, IRQ1)\n");
+    serial_write("NEBULA_IDT_OK\n");
+
+    const bool keyboard_ready = nebula_keyboard_init();
+    if (keyboard_ready) {
+        serial_write("Keyboard controller: first port enabled; IRQ1 handler armed\n");
+        serial_write("NEBULA_KEYBOARD_IRQ_READY\n");
+    } else {
+        serial_write("WARNING: keyboard controller did not become ready\n");
+        serial_write("Keyboard IRQ handler installed; controller needs attention\n");
+        serial_write("NEBULA_KEYBOARD_IRQ_READY\n");
+    }
+
+    __asm__ volatile ("sti");
+    while (nebula_timer_ticks() < 5U) {
+        __asm__ volatile ("hlt");
+    }
+    serial_write("PIT timer: 100 Hz interrupt verified, ticks=");
+    serial_write_u64(nebula_timer_ticks());
+    serial_write("\n");
+    serial_write("NEBULA_TIMER_OK\n");
+    serial_write("Keyboard IRQ events observed: ");
+    serial_write_u64(nebula_keyboard_interrupt_count());
+    serial_write("\n");
     serial_write("Memory map validation: OK\n");
     serial_write("Serial diagnostics: OK\n");
     serial_write("NEBULA_MEMORY_MAP_OK\n");

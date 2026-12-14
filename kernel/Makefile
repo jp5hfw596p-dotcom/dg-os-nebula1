@@ -18,14 +18,20 @@ $(BUILD):
 $(BUILD)/entry.o: boot/entry.asm | $(BUILD)
 	$(AS) -f elf64 $< -o $@
 
-$(BUILD)/kernel.o: kernel/kernel.c kernel/memory_map.h | $(BUILD)
+$(BUILD)/interrupts.o: boot/interrupts.asm | $(BUILD)
+	$(AS) -f elf64 $< -o $@
+
+$(BUILD)/kernel.o: kernel/kernel.c kernel/memory_map.h kernel/interrupts.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/memory_map.o: kernel/memory_map.c kernel/memory_map.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/kernel.o $(BUILD)/memory_map.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/kernel.o $(BUILD)/memory_map.o
+$(BUILD)/interrupts-c.o: kernel/interrupts.c kernel/interrupts.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/interrupts-c.o linker.ld
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/interrupts-c.o
 	grub-file --is-x86-multiboot2 $@
 
 iso: $(BUILD)/kernel.elf
@@ -44,11 +50,11 @@ test: host-test iso
 		-boot d -display none -monitor none -serial file:$(BUILD)/serial.log \
 		-no-reboot -no-shutdown || status=$$?; \
 		if [ "$$status" -ne 124 ] && [ "$$status" -ne 0 ]; then exit "$$status"; fi; \
-		grep -q 'NEBULA_MEMORY_MAP_OK' $(BUILD)/serial.log || \
-		{ cat $(BUILD)/serial.log; echo 'Memory-map marker missing'; exit 1; }; \
-		grep -q 'NEBULA_KERNEL_OK' $(BUILD)/serial.log || \
-		{ cat $(BUILD)/serial.log; echo 'Kernel boot marker missing'; exit 1; }; \
-		echo 'QEMU boot and memory-map tests passed.'
+		for marker in NEBULA_IDT_OK NEBULA_TIMER_OK NEBULA_KEYBOARD_IRQ_READY NEBULA_MEMORY_MAP_OK NEBULA_KERNEL_OK; do \
+			grep -q "$$marker" $(BUILD)/serial.log || \
+			{ cat $(BUILD)/serial.log; echo "Required marker missing: $$marker"; exit 1; }; \
+		done; \
+		echo 'QEMU boot, IDT, timer and keyboard-init tests passed.'
 
 clean:
 	rm -rf $(BUILD)
