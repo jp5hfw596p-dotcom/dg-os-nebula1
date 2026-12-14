@@ -1,0 +1,54 @@
+name: DG NEBULA Kernel CI
+
+on:
+  push:
+    branches: [nebula-kernel-lab]
+    paths:
+      - "kernel/**"
+      - ".github/workflows/nebula-kernel.yml"
+  pull_request:
+    paths:
+      - "kernel/**"
+      - ".github/workflows/nebula-kernel.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nebula-kernel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-qemu-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install kernel build and VM tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc binutils make nasm grub-pc-bin xorriso \
+            qemu-system-x86
+
+      - name: Build bootable kernel ISO
+        run: make -C kernel clean iso
+
+      - name: Verify Multiboot2 header
+        run: grub-file --is-x86-multiboot2 kernel/build/kernel.elf
+
+      - name: Boot kernel in QEMU and verify serial marker
+        run: make -C kernel test
+
+      - name: Upload kernel ISO and serial log
+        uses: actions/upload-artifact@v4
+        with:
+          name: nebula-kernel-v0.1
+          path: |
+            kernel/build/nebula-kernel.iso
+            kernel/build/serial.log
+          if-no-files-found: error
+          retention-days: 14
