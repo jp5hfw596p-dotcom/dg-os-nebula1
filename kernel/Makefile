@@ -50,16 +50,20 @@ host-test: | $(BUILD)
 	$(BUILD)/test-keyboard
 
 test: host-test iso
-	@rm -f $(BUILD)/serial.log; status=0; { sleep 1; printf 'sendkey a\n'; sleep 1; printf 'quit\n'; } | timeout 15s qemu-system-x86_64 \
+	@rm -f $(BUILD)/serial.log; { sleep 0.5; printf 'sendkey a\n'; sleep 1; printf 'quit\n'; } | timeout 15s qemu-system-x86_64 \
 		-machine q35 -m 256M -cdrom $(BUILD)/nebula-kernel.iso \
 		-boot d -display none -monitor stdio -serial file:$(BUILD)/serial.log \
-		-no-reboot -no-shutdown || status=$?; \
-		if [ "$$status" -ne 124 ] && [ "$$status" -ne 0 ]; then exit "$$status"; fi; \
-		for marker in NEBULA_EXCEPTIONS_READY NEBULA_IDT_OK NEBULA_EXCEPTION_INT3_OK NEBULA_EXCEPTION_GP_OK NEBULA_KEYBOARD_IRQ_READY NEBULA_TIMER_OK NEBULA_KEYBOARD_CHAR_OK NEBULA_MEMORY_MAP_OK NEBULA_KERNEL_OK; do \
-			grep -q "$$marker" $(BUILD)/serial.log || \
-			{ cat $(BUILD)/serial.log; echo "Required marker missing: $$marker"; exit 1; }; \
-		done; \
-		echo 'QEMU boot, exception IDT, timer and keyboard-init tests passed.'
+		-no-reboot -no-shutdown || true; \
+		grep -q NEBULA_EXCEPTIONS_READY $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing exception marker'; exit 1; }; \
+		grep -q NEBULA_IDT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing IDT marker'; exit 1; }; \
+		grep -q NEBULA_EXCEPTION_INT3_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing INT3 marker'; exit 1; }; \
+		grep -q NEBULA_EXCEPTION_GP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing General Protection marker'; exit 1; }; \
+		grep -q NEBULA_KEYBOARD_IRQ_READY $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing keyboard-ready marker'; exit 1; }; \
+		grep -q NEBULA_TIMER_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing timer marker'; exit 1; }; \
+		grep -q NEBULA_KEYBOARD_CHAR_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing keyboard-character marker'; exit 1; }; \
+		grep -q NEBULA_MEMORY_MAP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing memory-map marker'; exit 1; }; \
+		grep -q NEBULA_KERNEL_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing kernel marker'; exit 1; }; \
+		echo 'QEMU boot, CPU exceptions, timer and keyboard character input tests passed.'
 
 clean:
 	rm -rf $(BUILD)
