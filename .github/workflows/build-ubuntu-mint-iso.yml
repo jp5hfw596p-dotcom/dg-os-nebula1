@@ -271,8 +271,7 @@ jobs:
             --architectures amd64 \
             --archive-areas "main universe restricted multiverse" \
             --binary-images iso-hybrid \
-            --bootloader syslinux \
-            --syslinux-theme live-build \
+            --bootloader grub \
             --initramfs casper \
             --debian-installer false \
             --linux-packages linux-image \
