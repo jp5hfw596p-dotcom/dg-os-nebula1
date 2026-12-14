@@ -93,7 +93,7 @@ test: host-test iso
 		grep -q NEBULA_KEYBOARD_IRQ_READY $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing keyboard-ready marker'; exit 1; }; \
 		grep -q NEBULA_TIMER_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing timer marker'; exit 1; }; \
 		grep -q NEBULA_KEYBOARD_CHAR_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing keyboard-character marker'; exit 1; }; \
-		grep -q NEBULA_PMM_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM initialization marker'; exit 1; }; \\n		grep -q NEBULA_HEAP_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap initialization marker'; exit 1; }; \\n		grep -q NEBULA_HEAP_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap allocation marker'; exit 1; }; \\n		grep -q NEBULA_SHELL_HEAP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap shell marker'; exit 1; }; \\
+		grep -q NEBULA_PMM_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM initialization marker'; exit 1; }; \
 		grep -q NEBULA_HEAP_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap initialization marker'; exit 1; }; \
 		grep -q NEBULA_HEAP_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap allocation marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_HEAP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap shell marker'; exit 1; }; \
