@@ -360,6 +360,35 @@ jobs:
           PY
           sh -n /usr/lib/live/build/lb_binary_syslinux
           test -x /usr/lib/live/build/lb_binary_syslinux
+          # With --bootloader grub2, live-build executes lb_binary_grub2 and
+          # then unconditionally dispatches lb_binary_syslinux. The GRUB2 stage
+          # already creates BIOS/UEFI boot support; provide a no-op compatibility
+          # stage after GRUB2 so the obsolete Syslinux stage is not required.
+          sudo python3 - <<'PY'
+          from pathlib import Path
+          helper = Path("/usr/lib/live/build/lb_binary_grub2")
+          if not helper.is_file():
+              raise SystemExit("live-build GRUB2 helper is missing")
+          original = helper.with_name("lb_binary_grub2.nebula-real")
+          if original.exists():
+              raise SystemExit("Unexpected pre-existing NEBULA GRUB2 wrapper backup")
+          helper.rename(original)
+          wrapper = """#!/bin/sh
+          set -eu
+          /usr/lib/live/build/lb_binary_grub2.nebula-real "$@"
+          cat > /usr/lib/live/build/lb_binary_syslinux <<'NEBULA_SYSlinux'
+          #!/bin/sh
+          # GRUB2 already generated the BIOS/UEFI bootloader for this ISO.
+          echo "NEBULA: skipping legacy Syslinux stage; GRUB2 is active."
+          exit 0
+          NEBULA_SYSlinux
+          chmod 0755 /usr/lib/live/build/lb_binary_syslinux
+          """
+          helper.write_text(wrapper)
+          helper.chmod(0o755)
+          PY
+          sh -n /usr/lib/live/build/lb_binary_grub2
+          test -x /usr/lib/live/build/lb_binary_grub2
 
       - name: Build Ubuntu 24.04 NEBULA ISO
         working-directory: build-ubuntu
