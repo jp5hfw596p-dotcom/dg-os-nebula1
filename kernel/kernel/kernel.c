@@ -178,9 +178,10 @@ void exception_handler(uint64_t vector, uint64_t error_code, uint64_t *frame) {
     serial_write(" error=");
     serial_write_hex64(error_code);
     if (frame != NULL) {
-        serial_write(" RIP="); serial_write_hex64(frame[15]);
-        serial_write(" CS="); serial_write_hex64(frame[16]);
-        serial_write(" FLAGS="); serial_write_hex64(frame[17]);
+        /* Exception SAVE_CONTEXT is followed by vector, error, RIP, CS, RFLAGS. */
+        serial_write(" RIP="); serial_write_hex64(frame[17]);
+        serial_write(" CS="); serial_write_hex64(frame[18]);
+        serial_write(" FLAGS="); serial_write_hex64(frame[19]);
     }
     serial_write("\n");
 
