@@ -23,43 +23,43 @@ _start:
     mov [boot_info], ebx
 
     ; Build a minimal 1 GiB identity map using 2 MiB pages.
-    mov edi, page_directory
+    mov edi, nebula_page_directory
     xor ecx, ecx
 .map_pd:
     mov eax, ecx
     shl eax, 21
-    or eax, 0x83                 ; present | writable | huge page
+    or eax, 0x83
     mov [edi + ecx * 8], eax
     mov dword [edi + ecx * 8 + 4], 0
     inc ecx
     cmp ecx, 512
     jne .map_pd
 
-    mov eax, page_directory
+    mov eax, nebula_page_directory
     or eax, 0x3
-    mov [page_directory_pointer], eax
-    mov dword [page_directory_pointer + 4], 0
+    mov [nebula_pdpt], eax
+    mov dword [nebula_pdpt + 4], 0
 
-    mov eax, page_directory_pointer
+    mov eax, nebula_pdpt
     or eax, 0x3
-    mov [pml4], eax
-    mov dword [pml4 + 4], 0
+    mov [nebula_pml4], eax
+    mov dword [nebula_pml4 + 4], 0
 
     ; Enable PAE, long mode and paging.
     mov eax, cr4
     or eax, 1 << 5
     mov cr4, eax
 
-    mov eax, pml4
+    mov eax, nebula_pml4
     mov cr3, eax
 
-    mov ecx, 0xC0000080          ; EFER MSR
+    mov ecx, 0xC0000080
     rdmsr
-    or eax, 1 << 8               ; LME
+    or eax, 1 << 8
     wrmsr
 
     mov eax, cr0
-    or eax, 1 << 31              ; paging
+    or eax, 1 << 31
     mov cr0, eax
 
     lgdt [gdt64.pointer]
@@ -99,9 +99,12 @@ alignb 16
 boot_magic: resd 1
 boot_info:  resd 1
 alignb 4096
-pml4: resb 4096
-page_directory_pointer: resb 4096
-page_directory: resb 4096
+global nebula_pml4
+nebula_pml4: resb 4096
+global nebula_pdpt
+nebula_pdpt: resb 4096
+global nebula_page_directory
+nebula_page_directory: resb 4096
 alignb 16
 stack_bottom: resb 16384
 stack_top:

@@ -21,7 +21,7 @@ $(BUILD)/entry.o: boot/entry.asm | $(BUILD)
 $(BUILD)/interrupts.o: boot/interrupts.asm | $(BUILD)
 	$(AS) -f elf64 $< -o $@
 
-$(BUILD)/kernel.o: kernel/kernel.c kernel/memory_map.h kernel/interrupts.h kernel/console.h kernel/pmm.h | $(BUILD)
+$(BUILD)/kernel.o: kernel/kernel.c kernel/memory_map.h kernel/interrupts.h kernel/console.h kernel/pmm.h kernel/paging.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/memory_map.o: kernel/memory_map.c kernel/memory_map.h | $(BUILD)
@@ -36,11 +36,14 @@ $(BUILD)/console.o: kernel/console.c kernel/console.h | $(BUILD)
 $(BUILD)/pmm.o: kernel/pmm.c kernel/pmm.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+$(BUILD)/paging.o: kernel/paging.c kernel/paging.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
 $(BUILD)/interrupts-c.o: kernel/interrupts.c kernel/interrupts.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/interrupts-c.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/interrupts-c.o
+$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/interrupts-c.o linker.ld
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/interrupts-c.o
 	grub-file --is-x86-multiboot2 $@
 
 iso: $(BUILD)/kernel.elf
@@ -58,20 +61,24 @@ host-test: | $(BUILD)
 	$(CC) $(HOST_CFLAGS) kernel/console.c tests/test_console.c -o $(BUILD)/test-console
 	$(BUILD)/test-console
 	$(BUILD)/test-keyboard
+	$(CC) $(HOST_CFLAGS) -DNEBULA_PAGING_HOST_TEST kernel/paging.c tests/test_paging.c -o $(BUILD)/test-paging
+	$(BUILD)/test-paging
 
 test: host-test iso
 	@rm -f $(BUILD)/serial.log; { \
-		sleep 0.5; printf 'sendkey a\n'; sleep 1; \
-		printf 'sendkey h\nsendkey e\nsendkey l\nsendkey p\nsendkey ret\n'; sleep 0.5; \
-		printf 'sendkey v\nsendkey e\nsendkey r\nsendkey s\nsendkey i\nsendkey o\nsendkey n\nsendkey ret\n'; sleep 0.5; \
-		printf 'sendkey m\nsendkey e\nsendkey m\nsendkey i\nsendkey n\nsendkey f\nsendkey o\nsendkey ret\n'; sleep 0.5; \
-		printf 'sendkey p\nsendkey m\nsendkey m\nsendkey ret\n'; sleep 0.5; \
-		printf 'sendkey c\nsendkey l\nsendkey e\nsendkey a\nsendkey r\nsendkey ret\n'; sleep 0.5; \
-		printf 'quit\n'; \
+		sleep 0.5; printf 'sendkey a\\n'; sleep 1; \
+		printf 'sendkey h\\nsendkey e\\nsendkey l\\nsendkey p\\nsendkey ret\\n'; sleep 0.5; \
+		printf 'sendkey v\\nsendkey e\\nsendkey r\\nsendkey s\\nsendkey i\\nsendkey o\\nsendkey n\\nsendkey ret\\n'; sleep 0.5; \
+		printf 'sendkey m\\nsendkey e\\nsendkey m\\nsendkey i\\nsendkey n\\nsendkey f\\nsendkey o\\nsendkey ret\\n'; sleep 0.5; \
+		printf 'sendkey p\\nsendkey m\\nsendkey m\\nsendkey ret\\n'; sleep 0.5; \
+		printf 'sendkey c\\nsendkey l\\nsendkey e\\nsendkey a\\nsendkey r\\nsendkey ret\\n'; sleep 0.5; \
+		printf 'quit\\n'; \
 	} | timeout 20s qemu-system-x86_64 \
 		-machine q35 -m 256M -cdrom $(BUILD)/nebula-kernel.iso \
 		-boot d -display none -monitor stdio -serial file:$(BUILD)/serial.log \
 		-no-reboot -no-shutdown || true; \
+		grep -q NEBULA_PAGING_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing paging initialization marker'; exit 1; }; \
+		grep -q NEBULA_PAGING_4K_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing 4 KiB paging marker'; exit 1; }; \
 		grep -q NEBULA_CONSOLE_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing console marker'; exit 1; }; \
 		grep -q NEBULA_EXCEPTIONS_READY $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing exception marker'; exit 1; }; \
 		grep -q NEBULA_IDT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing IDT marker'; exit 1; }; \
@@ -89,7 +96,7 @@ test: host-test iso
 		grep -q NEBULA_SHELL_VERSION_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing shell version marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_MEMINFO_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing shell meminfo marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_CLEAR_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing shell clear marker'; exit 1; }; \
-		echo 'QEMU boot, keyboard, physical memory manager and NEBULA shell tests passed.'
+		echo 'QEMU boot, paging, keyboard, physical memory manager and NEBULA shell tests passed.'
 
 clean:
 	rm -rf $(BUILD)

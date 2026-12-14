@@ -3,13 +3,19 @@
 #include "interrupts.h"
 #include "console.h"
 #include "pmm.h"
+#include "paging.h"
 
 extern uint8_t __kernel_start[];
 extern uint8_t __kernel_end[];
+extern uint8_t nebula_pml4[];
+extern uint8_t nebula_pdpt[];
+extern uint8_t nebula_page_directory[];
 
 #define COM1 0x3F8U
 #define IDENTITY_MAP_LIMIT (1ULL << 30)
 #define MB2_BOOT_MAGIC 0x36D76289U
+
+static uint64_t paging_table_pool[16][512] __attribute__((aligned(4096)));
 
 static inline void outb(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
@@ -62,7 +68,6 @@ static void halt_forever(void) {
     for (;;) __asm__ volatile ("cli; hlt");
 }
 
-
 static bool shell_equals(const char *left, const char *right) {
     while (*left != '\0' && *right != '\0') {
         if (*left++ != *right++) return false;
@@ -79,7 +84,7 @@ static void shell_execute(const char *command,
         nebula_console_clear();
         serial_write("NEBULA_SHELL_CLEAR_OK\n");
     } else if (shell_equals(command, "version")) {
-        serial_write("DG OS NEBULA Kernel v0.8 | x86_64\n");
+        serial_write("DG OS NEBULA Kernel v0.9 | x86_64\n");
         serial_write("NEBULA_SHELL_VERSION_OK\n");
     } else if (shell_equals(command, "meminfo")) {
         serial_write("Usable memory entries: ");
@@ -139,7 +144,6 @@ static void shell_run(const nebula_memory_map_stats_t *stats) {
 
 extern void exception_gp_test(void);
 
-/* Return only from the deliberately triggered INT3 and #GP tests. */
 void exception_handler(uint64_t vector, uint64_t error_code, uint64_t *frame) {
     serial_write("\nNEBULA CPU EXCEPTION vector=");
     serial_write_u64(vector);
@@ -152,15 +156,12 @@ void exception_handler(uint64_t vector, uint64_t error_code, uint64_t *frame) {
         serial_write("NEBULA_EXCEPTION_INT3_OK\n");
         return;
     }
-
     if (vector == 13U && error_code == 0xFFFCU) {
-        /* Saved frame: 15 GPRs, vector, error code, then CPU return frame. */
-        frame[17] += 2U; /* Skip the faulting two-byte MOV DS, AX. */
+        frame[17] += 2U;
         serial_write("General Protection handler: selector error code verified\n");
         serial_write("NEBULA_EXCEPTION_GP_OK\n");
         return;
     }
-
     serial_write("Unexpected CPU exception; system halted.\n");
     halt_forever();
 }
@@ -171,7 +172,7 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     nebula_console_init();
     serial_write("NEBULA_CONSOLE_OK\n");
     serial_write("\nDG OS NEBULA - ORIGINAL KERNEL\n");
-    serial_write("NEBULA Kernel v0.8 | x86_64 long mode\n");
+    serial_write("NEBULA Kernel v0.9 | x86_64 long mode\n");
 
     if (boot_magic != MB2_BOOT_MAGIC) {
         serial_write("ERROR: invalid Multiboot2 boot signature\n");
@@ -204,6 +205,29 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write("Interrupt descriptor table: loaded (IRQ0, IRQ1)\n");
     serial_write("NEBULA_IDT_OK\n");
 
+    if (!nebula_paging_init((uint64_t *)(uintptr_t)nebula_pml4,
+                            (uint64_t *)(uintptr_t)nebula_pdpt,
+                            (uint64_t *)(uintptr_t)nebula_page_directory,
+                            &paging_table_pool[0][0], 16U, true)) {
+        serial_write("ERROR: virtual memory paging initialization failed\n");
+        halt_forever();
+    }
+    uint64_t translated = 0U;
+    if (!nebula_paging_translate(0x00403000ULL, &translated) ||
+        translated != 0x00403000ULL ||
+        !nebula_paging_map(0x00403000ULL, 0x08003000ULL, NEBULA_PAGE_WRITE) ||
+        !nebula_paging_translate(0x00403123ULL, &translated) ||
+        translated != 0x08003123ULL ||
+        !nebula_paging_unmap(0x00403000ULL) ||
+        !nebula_paging_map(0x00403000ULL, 0x00403000ULL, NEBULA_PAGE_WRITE) ||
+        !nebula_paging_translate(0x00403000ULL, &translated) ||
+        translated != 0x00403000ULL) {
+        serial_write("ERROR: 4 KiB page mapping self-test failed\n");
+        halt_forever();
+    }
+    serial_write("Virtual memory: 4 KiB map/unmap/translate verified\n");
+    serial_write("NEBULA_PAGING_INIT_OK\nNEBULA_PAGING_4K_OK\n");
+
     if (!nebula_pmm_init((const void *)(uintptr_t)boot_info, total_size,
                          (uint64_t)(uintptr_t)__kernel_start,
                          (uint64_t)(uintptr_t)__kernel_end,
@@ -218,7 +242,7 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
 
     serial_write("Boot protocol: Multiboot2 OK\n");
     serial_write("CPU mode: 64-bit long mode OK\n");
-    serial_write("Paging: initial 1 GiB identity map OK\n");
+    serial_write("Paging: 1 GiB identity map plus dynamic 4 KiB pages OK\n");
     serial_write("Memory map: ");
     serial_write_u64(stats.usable_entries);
     serial_write(" usable entries, ");
@@ -226,11 +250,8 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write(" bytes usable\n");
     serial_write("Memory map validation: OK\n");
 
-
-    /* Exercise the real vector-3 gate and verify that iretq resumes here. */
     __asm__ volatile ("int3");
     serial_write("Execution resumed after INT3 handler\n");
-
     exception_gp_test();
     serial_write("Execution resumed after General Protection handler\n");
 
@@ -244,18 +265,14 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     }
 
     __asm__ volatile ("sti");
-    while (nebula_timer_ticks() < 5U) {
-        __asm__ volatile ("hlt");
-    }
+    while (nebula_timer_ticks() < 5U) __asm__ volatile ("hlt");
     serial_write("PIT timer: 100 Hz interrupt verified, ticks=");
     serial_write_u64(nebula_timer_ticks());
-    serial_write("\n");
-    serial_write("NEBULA_TIMER_OK\n");
+    serial_write("\nNEBULA_TIMER_OK\n");
     serial_write("Keyboard IRQ events observed: ");
     serial_write_u64(nebula_keyboard_interrupt_count());
     serial_write("\n");
 
-    /* Allow the QEMU monitor to inject a real PS/2 make/break sequence. */
     const uint64_t keyboard_deadline = nebula_timer_ticks() + 100U;
     char received_key = '\0';
     while (nebula_timer_ticks() < keyboard_deadline && received_key == '\0') {

@@ -2,18 +2,17 @@
 
 An experimental, original x86-64 kernel written in C and Assembly. It does **not** use or link the Linux or Android kernel. GRUB is used only as a temporary Multiboot2 bootloader; the kernel itself is our own code.
 
-## Current milestone: v0.4
+## Current milestone: v0.9 — virtual memory foundation
 
 - Boot on x86-64 through Multiboot2 and enter 64-bit long mode.
-- Establish a minimal identity map for the first 1 GiB using 2 MiB pages.
-- Parse and validate the Multiboot2 memory map.
-- Install a 256-entry Interrupt Descriptor Table (IDT).
-- Remap the legacy PIC and install interrupt stubs for IRQ0 and IRQ1.
-- Configure the PIT to generate 100 timer interrupts per second.
-- Enable the first PS/2 keyboard port and install a keyboard IRQ handler.
-- Verify timer interrupts and required boot markers in QEMU serial output.
+- Establish an initial identity map for the first 1 GiB using 2 MiB pages.
+- Split 2 MiB mappings into 4 KiB page tables on demand.
+- Provide 4 KiB map, unmap, and virtual-to-physical translation APIs.
+- Keep the initial identity map intact around a modified page by restoring its original mapping after the self-test.
+- Validate paging helpers with host unit tests and exercise live page-table changes in QEMU.
+- Retain the Multiboot2 memory-map parser, physical frame allocator, IDT, timer, keyboard and shell.
 
-The keyboard IRQ path is installed and initialized; a real physical keyboard and broader hardware compatibility still require separate testing.
+The current paging implementation deliberately supports only the first 1 GiB identity-mapped address window. It uses a bounded pool of 16 page tables, is single-core and not thread-safe, and does not yet provide per-process address spaces, demand paging, swap, or a kernel heap.
 
 ## Build locally (Ubuntu)
 
@@ -26,11 +25,11 @@ make
 make test
 ```
 
-The CI workflow builds a bootable ISO and starts it in QEMU. A successful compiler run alone is not considered a successful kernel test: CI must observe the IDT, timer, memory-map and kernel markers on the serial console.
+The CI workflow builds a bootable ISO, runs host-side unit tests, and boots the kernel in QEMU. A successful compiler run alone is not considered a successful kernel test: CI must observe the paging, IDT, timer, memory-map and kernel markers on the serial console.
 
 ## Scope and limitations
 
-This is a bootable kernel development milestone, not a daily-use operating system. It has no scheduler, userspace, filesystem, networking, USB, graphics, SMP, or production-grade memory manager yet. The initial page map is deliberately minimal. Hardware support and security hardening are future milestones.
+This is a bootable kernel development milestone, not a daily-use operating system. It has no scheduler, userspace, filesystem, networking, USB, graphics, SMP, or production-grade memory manager yet. Hardware support and security hardening are future milestones. Physical hardware validation is separate from QEMU testing.
 
 ## Safety boundary
 
