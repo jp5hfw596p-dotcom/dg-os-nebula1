@@ -199,8 +199,10 @@ uint64_t nebula_keyboard_interrupt_count(void) {
 uint64_t *irq0_handler(uint64_t *saved_context) {
     ++timer_ticks;
     uint64_t *next_context = nebula_scheduler_schedule(saved_context);
-    if (timer_ticks == 1U) {
-        debug_serial("SCHED saved=");
+    if (timer_ticks <= 3U) {
+        debug_serial("SCHED tick=");
+        debug_hex64(timer_ticks);
+        debug_serial(" saved=");
         debug_hex64((uint64_t)(uintptr_t)saved_context);
         debug_serial(" next=");
         debug_hex64((uint64_t)(uintptr_t)next_context);
