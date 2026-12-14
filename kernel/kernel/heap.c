@@ -1,149 +1,30 @@
 #include "heap.h"
-
-#define HEAP_MAGIC UINT64_C(0x4E4542554C414850)
-#define HEAP_MIN_SPLIT NEBULA_HEAP_ALIGNMENT
-
-typedef struct heap_block {
-    size_t size;
-    uint64_t magic;
-    uint32_t is_free;
-    uint32_t reserved;
-    struct heap_block *previous;
-    struct heap_block *next;
-    uint64_t alignment_pad;
-} heap_block_t;
-
-_Static_assert(sizeof(heap_block_t) % NEBULA_HEAP_ALIGNMENT == 0U,
-               "heap block header must preserve payload alignment");
-
-static uint8_t *heap_start;
-static uint8_t *heap_end;
-static heap_block_t *first_block;
-static bool heap_ready;
-
-static bool align_size(size_t value, size_t *aligned) {
-    if (aligned == NULL || value > SIZE_MAX - (NEBULA_HEAP_ALIGNMENT - 1U)) return false;
-    *aligned = (value + (NEBULA_HEAP_ALIGNMENT - 1U)) & ~(size_t)(NEBULA_HEAP_ALIGNMENT - 1U);
-    return true;
+#define MAGIC UINT64_C(0x4E4542554C414850)
+#define MAX_REGIONS 128U
+typedef struct block{size_t size;uint64_t magic;uint32_t free,reserved;struct block*prev,*next;uint64_t pad;}block_t;
+typedef struct{uintptr_t start,end;}region_t;
+_Static_assert(sizeof(block_t)%NEBULA_HEAP_ALIGNMENT==0U,"header alignment");
+static region_t regions[MAX_REGIONS];static size_t region_count;static block_t*first;static bool ready;static nebula_heap_page_provider_t provider;
+static bool aligned_size(size_t n,size_t*out){if(!out||n>SIZE_MAX-15U)return false;*out=(n+15U)&~(size_t)15U;return true;}
+static bool valid(const block_t*b){uintptr_t a=(uintptr_t)b;if(a>UINTPTR_MAX-sizeof(block_t))return false;for(size_t i=0;i<region_count;i++)if(a>=regions[i].start&&a+sizeof(block_t)<=regions[i].end)return true;return false;}
+static bool contiguous(const block_t*a,const block_t*b){return (uintptr_t)(a+1)+a->size==(uintptr_t)b;}
+static void merge(block_t*b){block_t*n=b->next;if(n&&n->free&&valid(n)&&n->magic==MAGIC&&contiguous(b,n)){b->size+=sizeof(block_t)+n->size;b->next=n->next;if(b->next)b->next->prev=b;n->magic=0;}}
+void nebula_heap_set_page_provider(nebula_heap_page_provider_t p){provider=p;}
+bool nebula_heap_add_region(void*mem,size_t size){
+ if(!ready||!mem||((uintptr_t)mem&15U)||size<=sizeof(block_t)+16U||(uintptr_t)mem>UINTPTR_MAX-size||region_count==MAX_REGIONS)return false;
+ uintptr_t start=(uintptr_t)mem,end=start+size;for(size_t i=0;i<region_count;i++)if(start<regions[i].end&&end>regions[i].start)return false;
+ size_t pos=0;while(pos<region_count&&regions[pos].start<start)pos++;for(size_t i=region_count;i>pos;i--)regions[i]=regions[i-1U];regions[pos]=(region_t){start,end};region_count++;
+ block_t*b=mem;b->size=size-sizeof(block_t);b->magic=MAGIC;b->free=1;b->reserved=0;b->pad=0;
+ block_t*prev=NULL,*next=first;while(next&&(uintptr_t)next<start){prev=next;next=next->next;}b->prev=prev;b->next=next;if(prev)prev->next=b;else first=b;if(next)next->prev=b;
+ if(prev)merge(prev);if(b->magic==MAGIC)merge(b);return true;
 }
-
-bool nebula_heap_init(void *arena, size_t arena_size) {
-    heap_ready = false;
-    first_block = NULL;
-    heap_start = NULL;
-    heap_end = NULL;
-    if (arena == NULL || ((uintptr_t)arena & (NEBULA_HEAP_ALIGNMENT - 1U)) != 0U ||
-        arena_size <= sizeof(heap_block_t) + HEAP_MIN_SPLIT) return false;
-
-    heap_start = (uint8_t *)arena;
-    heap_end = heap_start + arena_size;
-    if (heap_end < heap_start) return false;
-
-    first_block = (heap_block_t *)(void *)heap_start;
-    first_block->size = arena_size - sizeof(heap_block_t);
-    first_block->magic = HEAP_MAGIC;
-    first_block->is_free = 1U;
-    first_block->reserved = 0U;
-    first_block->previous = NULL;
-    first_block->next = NULL;
-    first_block->alignment_pad = 0U;
-    heap_ready = true;
-    return true;
+bool nebula_heap_init(void*mem,size_t size){ready=false;first=NULL;region_count=0;provider=NULL;ready=true;if(!nebula_heap_add_region(mem,size)){ready=false;first=NULL;region_count=0;return false;}return true;}
+void*nebula_heap_alloc(size_t n){
+ if(!ready||!n)return NULL;size_t need;if(!aligned_size(n,&need))return NULL;
+ for(;;){for(block_t*b=first;b;b=b->next){if(!valid(b)||b->magic!=MAGIC)return NULL;if(!b->free||b->size<need)continue;size_t rem=b->size-need;if(rem>=sizeof(block_t)+16U){block_t*s=(block_t*)((uint8_t*)(b+1)+need);s->size=rem-sizeof(block_t);s->magic=MAGIC;s->free=1;s->reserved=0;s->prev=b;s->next=b->next;s->pad=0;if(s->next)s->next->prev=s;b->next=s;b->size=need;}b->free=0;return b+1;}
+  if(!provider||need>SIZE_MAX-sizeof(block_t))return NULL;size_t actual=0;void*mem=provider(need+sizeof(block_t),&actual);if(!mem||actual<need+sizeof(block_t)||!nebula_heap_add_region(mem,actual))return NULL;}
 }
-
-void *nebula_heap_alloc(size_t size) {
-    if (!heap_ready || size == 0U) return NULL;
-    size_t requested;
-    if (!align_size(size, &requested)) return NULL;
-
-    for (heap_block_t *block = first_block; block != NULL; block = block->next) {
-        if (block->magic != HEAP_MAGIC) return NULL;
-        if (block->is_free == 0U || block->size < requested) continue;
-
-        const size_t remaining = block->size - requested;
-        if (remaining >= sizeof(heap_block_t) + HEAP_MIN_SPLIT) {
-            uint8_t *split_address = (uint8_t *)(void *)(block + 1) + requested;
-            heap_block_t *split = (heap_block_t *)(void *)split_address;
-            split->size = remaining - sizeof(heap_block_t);
-            split->magic = HEAP_MAGIC;
-            split->is_free = 1U;
-            split->reserved = 0U;
-            split->previous = block;
-            split->next = block->next;
-            split->alignment_pad = 0U;
-            if (split->next != NULL) split->next->previous = split;
-            block->next = split;
-            block->size = requested;
-        }
-        block->is_free = 0U;
-        return (void *)(block + 1);
-    }
-    return NULL;
-}
-
-static bool block_is_in_heap(const heap_block_t *block) {
-    const uintptr_t address = (uintptr_t)block;
-    return address >= (uintptr_t)heap_start &&
-           address <= (uintptr_t)heap_end - sizeof(heap_block_t);
-}
-
-bool nebula_heap_free(void *pointer) {
-    if (!heap_ready || pointer == NULL) return false;
-
-    heap_block_t *block = first_block;
-    while (block != NULL && (void *)(block + 1) != pointer) {
-        if (!block_is_in_heap(block) || block->magic != HEAP_MAGIC) return false;
-        block = block->next;
-    }
-    if (block == NULL || !block_is_in_heap(block) ||
-        block->magic != HEAP_MAGIC || block->is_free != 0U) return false;
-
-    block->is_free = 1U;
-    if (block->next != NULL && block->next->is_free != 0U) {
-        heap_block_t *next = block->next;
-        if (!block_is_in_heap(next) || next->magic != HEAP_MAGIC) return false;
-        block->size += sizeof(heap_block_t) + next->size;
-        block->next = next->next;
-        if (block->next != NULL) block->next->previous = block;
-        next->magic = 0U;
-    }
-    if (block->previous != NULL && block->previous->is_free != 0U) {
-        heap_block_t *previous = block->previous;
-        if (!block_is_in_heap(previous) || previous->magic != HEAP_MAGIC) return false;
-        previous->size += sizeof(heap_block_t) + block->size;
-        previous->next = block->next;
-        if (previous->next != NULL) previous->next->previous = previous;
-        block->magic = 0U;
-    }
-    return true;
-}
-
-size_t nebula_heap_free_bytes(void) {
-    size_t total = 0U;
-    if (!heap_ready) return 0U;
-    for (const heap_block_t *block = first_block; block != NULL; block = block->next) {
-        if (!block_is_in_heap(block) || block->magic != HEAP_MAGIC) return 0U;
-        if (block->is_free != 0U) total += block->size;
-    }
-    return total;
-}
-
-size_t nebula_heap_used_bytes(void) {
-    size_t total = 0U;
-    if (!heap_ready) return 0U;
-    for (const heap_block_t *block = first_block; block != NULL; block = block->next) {
-        if (!block_is_in_heap(block) || block->magic != HEAP_MAGIC) return 0U;
-        if (block->is_free == 0U) total += block->size;
-    }
-    return total;
-}
-
-size_t nebula_heap_free_blocks(void) {
-    size_t count = 0U;
-    if (!heap_ready) return 0U;
-    for (const heap_block_t *block = first_block; block != NULL; block = block->next) {
-        if (!block_is_in_heap(block) || block->magic != HEAP_MAGIC) return 0U;
-        if (block->is_free != 0U) ++count;
-    }
-    return count;
-}
+bool nebula_heap_free(void*p){if(!ready||!p)return false;block_t*b=first;while(b&&(void*)(b+1)!=p){if(!valid(b)||b->magic!=MAGIC)return false;b=b->next;}if(!b||!valid(b)||b->magic!=MAGIC||b->free)return false;b->free=1;merge(b);if(b->prev&&b->prev->free&&contiguous(b->prev,b)){b=b->prev;merge(b);}return true;}
+size_t nebula_heap_free_bytes(void){size_t n=0;if(!ready)return 0;for(block_t*b=first;b;b=b->next){if(!valid(b)||b->magic!=MAGIC)return 0;if(b->free)n+=b->size;}return n;}
+size_t nebula_heap_used_bytes(void){size_t n=0;if(!ready)return 0;for(block_t*b=first;b;b=b->next){if(!valid(b)||b->magic!=MAGIC)return 0;if(!b->free)n+=b->size;}return n;}
+size_t nebula_heap_free_blocks(void){size_t n=0;if(!ready)return 0;for(block_t*b=first;b;b=b->next){if(!valid(b)||b->magic!=MAGIC)return 0;if(b->free)n++;}return n;}

@@ -83,13 +83,15 @@ bool nebula_pmm_init(const void *mb2_info, size_t buffer_size,
     initialized = true;
     return true;
 }
-uint64_t nebula_pmm_alloc_frame(void) {
-    if (!initialized || !free_frames) return 0U;
-    for (uint64_t f = RESERVED_LOW_MEMORY / NEBULA_PMM_PAGE_SIZE; f < NEBULA_MAX_FRAMES; ++f) {
-        if (!bit_is_set(used_bitmap, f)) { bit_set(used_bitmap, f); --free_frames; return f * NEBULA_PMM_PAGE_SIZE; }
-    }
-    return 0U;
+uint64_t nebula_pmm_alloc_frames(uint64_t count) {
+ if(!initialized||count==0U||count>free_frames||count>NEBULA_MAX_FRAMES)return 0U;
+ uint64_t start=0U,run=0U;
+ for(uint64_t i=RESERVED_LOW_MEMORY/NEBULA_PMM_PAGE_SIZE;i<NEBULA_MAX_FRAMES;i++){
+  if(!bit_is_set(used_bitmap,i)){if(!run)start=i;if(++run==count){for(uint64_t j=0;j<count;j++)bit_set(used_bitmap,start+j);free_frames-=count;return start*NEBULA_PMM_PAGE_SIZE;}}
+  else run=0U;
+ }return 0U;
 }
+uint64_t nebula_pmm_alloc_frame(void){return nebula_pmm_alloc_frames(1U);}
 bool nebula_pmm_free_frame(uint64_t address) {
     if (!initialized || address % NEBULA_PMM_PAGE_SIZE) return false;
     const uint64_t f = address / NEBULA_PMM_PAGE_SIZE;

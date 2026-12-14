@@ -28,6 +28,11 @@ int main(void) {
     assert(frame >= 0x200000U && frame && frame % NEBULA_PMM_PAGE_SIZE == 0U);
     assert(nebula_pmm_free_frames() == initial - 1U);
     assert(nebula_pmm_free_frame(frame)); assert(nebula_pmm_free_frames() == initial);
+    const uint64_t run = nebula_pmm_alloc_frames(4U);
+    assert(run && run % NEBULA_PMM_PAGE_SIZE == 0U);
+    assert(nebula_pmm_free_frames() == initial - 4U);
+    for (uint64_t i = 0U; i < 4U; ++i) assert(nebula_pmm_free_frame(run + i * NEBULA_PMM_PAGE_SIZE));
+    assert(nebula_pmm_free_frames() == initial);
     assert(!nebula_pmm_free_frame(frame)); assert(!nebula_pmm_free_frame(0x100000U));
     assert(!nebula_pmm_free_frame(frame + 1U));
     make_valid(info); assert(!nebula_pmm_init(info, 12U, 0x100000U, 0x200000U, 0x300000U, 0x301000U));
