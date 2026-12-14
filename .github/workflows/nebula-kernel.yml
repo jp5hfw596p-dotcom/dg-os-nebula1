@@ -46,7 +46,7 @@ jobs:
       - name: Upload kernel ISO and serial log
         uses: actions/upload-artifact@v4
         with:
-          name: nebula-kernel-v0.6
+          name: nebula-kernel-v0.7
           path: |
             kernel/build/nebula-kernel.iso
             kernel/build/serial.log
