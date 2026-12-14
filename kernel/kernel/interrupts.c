@@ -119,12 +119,30 @@ static bool wait_input_buffer_empty(void) {
     return false;
 }
 
+static bool wait_output_buffer_full(void) {
+    for (uint32_t i = 0U; i < 100000U; ++i) {
+        if ((inb(KBD_STATUS) & 0x01U) != 0U) return true;
+        __asm__ volatile ("pause");
+    }
+    return false;
+}
+
 bool nebula_keyboard_init(void) {
     if (!wait_input_buffer_empty()) return false;
     outb(KBD_COMMAND, 0xAEU); /* Enable first PS/2 port. */
     if (!wait_input_buffer_empty()) return false;
-    outb(KBD_DATA, 0xF4U); /* Enable keyboard scanning. */
-    return true;
+
+    /* Enable scanning and require the keyboard's ACK before reporting ready. */
+    for (uint32_t attempt = 0U; attempt < 2U; ++attempt) {
+        if (!wait_input_buffer_empty()) return false;
+        outb(KBD_DATA, 0xF4U);
+        if (!wait_output_buffer_full()) return false;
+
+        const uint8_t response = inb(KBD_DATA);
+        if (response == 0xFAU) return true; /* ACK */
+        if (response != 0xFEU) return false; /* Only RESEND is retryable. */
+    }
+    return false;
 }
 
 void nebula_interrupts_init(void) {
