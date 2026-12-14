@@ -3,7 +3,7 @@ name: Build DG OS NEBULA V2 ISO
 on:
   workflow_dispatch:
   push:
-    branches: [nebula-v2-debian, nebula-installer-rework]
+    branches: [nebula-v2-debian, nebula-installer-rework, nebula-restore-original-visuals]
     paths:
       - "config/**"
       - ".github/workflows/build-iso.yml"
