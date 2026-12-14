@@ -21,7 +21,7 @@ $(BUILD)/entry.o: boot/entry.asm | $(BUILD)
 $(BUILD)/interrupts.o: boot/interrupts.asm | $(BUILD)
 	$(AS) -f elf64 $< -o $@
 
-$(BUILD)/kernel.o: kernel/kernel.c kernel/memory_map.h kernel/interrupts.h kernel/console.h kernel/pmm.h kernel/paging.h | $(BUILD)
+$(BUILD)/kernel.o: kernel/kernel.c kernel/memory_map.h kernel/interrupts.h kernel/console.h kernel/pmm.h kernel/paging.h kernel/heap.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/memory_map.o: kernel/memory_map.c kernel/memory_map.h | $(BUILD)
@@ -36,13 +36,16 @@ $(BUILD)/console.o: kernel/console.c kernel/console.h | $(BUILD)
 $(BUILD)/pmm.o: kernel/pmm.c kernel/pmm.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+$(BUILD)/heap.o: kernel/heap.c kernel/heap.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
 $(BUILD)/paging.o: kernel/paging.c kernel/paging.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/interrupts-c.o: kernel/interrupts.c kernel/interrupts.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/interrupts-c.o linker.ld
+$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/heap.o $(BUILD)/interrupts-c.o linker.ld
 	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/interrupts-c.o
 	grub-file --is-x86-multiboot2 $@
 
@@ -63,6 +66,8 @@ host-test: | $(BUILD)
 	$(BUILD)/test-keyboard
 	$(CC) $(HOST_CFLAGS) -DNEBULA_PAGING_HOST_TEST kernel/paging.c tests/test_paging.c -o $(BUILD)/test-paging
 	$(BUILD)/test-paging
+	$(CC) $(HOST_CFLAGS) kernel/heap.c tests/test_heap.c -o $(BUILD)/test-heap
+	$(BUILD)/test-heap
 
 test: host-test iso
 	@rm -f $(BUILD)/serial.log; { \
@@ -87,7 +92,7 @@ test: host-test iso
 		grep -q NEBULA_KEYBOARD_IRQ_READY $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing keyboard-ready marker'; exit 1; }; \
 		grep -q NEBULA_TIMER_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing timer marker'; exit 1; }; \
 		grep -q NEBULA_KEYBOARD_CHAR_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing keyboard-character marker'; exit 1; }; \
-		grep -q NEBULA_PMM_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM initialization marker'; exit 1; }; \
+		grep -q NEBULA_PMM_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM initialization marker'; exit 1; }; \\n		grep -q NEBULA_HEAP_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap initialization marker'; exit 1; }; \\n		grep -q NEBULA_HEAP_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap allocation marker'; exit 1; }; \\n		grep -q NEBULA_SHELL_HEAP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap shell marker'; exit 1; }; \\
 		grep -q NEBULA_PMM_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM allocation marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_PMM_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM shell marker'; exit 1; }; \
 		grep -q NEBULA_MEMORY_MAP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing memory-map marker'; exit 1; }; \
@@ -96,7 +101,7 @@ test: host-test iso
 		grep -q NEBULA_SHELL_VERSION_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing shell version marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_MEMINFO_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing shell meminfo marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_CLEAR_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing shell clear marker'; exit 1; }; \
-		echo 'QEMU boot, paging, keyboard, physical memory manager and NEBULA shell tests passed.'
+		echo 'QEMU boot, paging, keyboard, physical memory manager, kernel heap and NEBULA shell tests passed.'
 
 clean:
 	rm -rf $(BUILD)

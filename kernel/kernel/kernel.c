@@ -4,6 +4,7 @@
 #include "console.h"
 #include "pmm.h"
 #include "paging.h"
+#include "heap.h"
 
 extern uint8_t __kernel_start[];
 extern uint8_t __kernel_end[];
@@ -16,6 +17,7 @@ extern uint8_t nebula_page_directory[];
 #define MB2_BOOT_MAGIC 0x36D76289U
 
 static uint64_t paging_table_pool[16][512] __attribute__((aligned(4096)));
+static uint8_t kernel_heap_arena[64U * 1024U] __attribute__((aligned(16)));
 
 static inline void outb(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
@@ -78,13 +80,13 @@ static bool shell_equals(const char *left, const char *right) {
 static void shell_execute(const char *command,
                           const nebula_memory_map_stats_t *stats) {
     if (shell_equals(command, "help")) {
-        serial_write("Commands: help clear version meminfo pmm\n");
+        serial_write("Commands: help clear version meminfo pmm heap\n");
         serial_write("NEBULA_SHELL_HELP_OK\n");
     } else if (shell_equals(command, "clear")) {
         nebula_console_clear();
         serial_write("NEBULA_SHELL_CLEAR_OK\n");
     } else if (shell_equals(command, "version")) {
-        serial_write("DG OS NEBULA Kernel v0.9 | x86_64\n");
+        serial_write("DG OS NEBULA Kernel v0.10 | x86_64\n");
         serial_write("NEBULA_SHELL_VERSION_OK\n");
     } else if (shell_equals(command, "meminfo")) {
         serial_write("Usable memory entries: ");
@@ -101,6 +103,22 @@ static void shell_execute(const char *command,
             serial_write("\nNEBULA_PMM_ALLOC_OK\nNEBULA_SHELL_PMM_OK\n");
         } else {
             serial_write("PMM allocation/free test FAILED\n");
+        }
+    } else if (shell_equals(command, "heap")) {
+        const size_t before = nebula_heap_free_bytes();
+        void *first = nebula_heap_alloc(48U);
+        void *second = nebula_heap_alloc(96U);
+        const bool valid = first != NULL && second != NULL &&
+                           (((uintptr_t)first & 15U) == 0U) &&
+                           (((uintptr_t)second & 15U) == 0U) &&
+                           nebula_heap_free(first) && nebula_heap_free(second) &&
+                           nebula_heap_free_bytes() == before;
+        if (valid) {
+            serial_write("Heap allocate/free/coalesce test passed; free bytes=");
+            serial_write_u64(nebula_heap_free_bytes());
+            serial_write("\nNEBULA_HEAP_ALLOC_OK\nNEBULA_SHELL_HEAP_OK\n");
+        } else {
+            serial_write("Heap test FAILED\n");
         }
     } else if (command[0] != '\0') {
         serial_write("Unknown command: ");
@@ -239,6 +257,14 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write("Physical memory manager initialized; free frames=");
     serial_write_u64(nebula_pmm_free_frames());
     serial_write("\nNEBULA_PMM_INIT_OK\n");
+
+    if (!nebula_heap_init(kernel_heap_arena, sizeof(kernel_heap_arena))) {
+        serial_write("ERROR: kernel heap initialization failed\n");
+        halt_forever();
+    }
+    serial_write("Kernel heap initialized; free bytes=");
+    serial_write_u64(nebula_heap_free_bytes());
+    serial_write("\nNEBULA_HEAP_INIT_OK\n");
 
     serial_write("Boot protocol: Multiboot2 OK\n");
     serial_write("CPU mode: 64-bit long mode OK\n");
