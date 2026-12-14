@@ -117,10 +117,27 @@ exception_common:
     mov rdi, [rbx + 120]
     mov rsi, [rbx + 128]
     call exception_handler
-.hang:
-    cli
-    hlt
-    jmp .hang
+
+    ; The diagnostic handler returns only for the expected INT3 test.
+    ; Restore registers, discard vector/error, then resume after INT3.
+    mov rsp, rbx
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rbp
+    pop rdx
+    pop rcx
+    pop rbx
+    pop rax
+    add rsp, 16
+    iretq
 
 SECTION .rodata
 align 8
