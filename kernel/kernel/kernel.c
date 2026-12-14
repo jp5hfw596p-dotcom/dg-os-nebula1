@@ -208,7 +208,9 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write("Interrupt descriptor table: loaded (IRQ0, IRQ1)\n");
     serial_write("NEBULA_IDT_OK\n");
 
-    serial_write("NEBULA_PMM_BEGIN\n");
+    serial_write("PMM init function address=");
+    serial_write_hex64((uint64_t)(uintptr_t)nebula_pmm_init);
+    serial_write("\nNEBULA_PMM_BEGIN\n");
     if (!nebula_pmm_init((const void *)(uintptr_t)boot_info, total_size,
                          (uint64_t)(uintptr_t)__kernel_start,
                          (uint64_t)(uintptr_t)__kernel_end,
