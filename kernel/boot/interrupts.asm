@@ -185,3 +185,5 @@ exception_stub_table:
     dq exception_stub_29
     dq exception_stub_30
     dq exception_stub_31
+
+SECTION .note.GNU-stack noalloc noexec nowrite progbits
