@@ -337,7 +337,23 @@ jobs:
               i += 1
           if patched < 2:
               raise SystemExit(f"Expected at least two gfxboot overlays; found {patched}")
-          path.write_text("\n".join(output) + "\n")
+          # Stage assets before the syslinux package post-install runs in chroot.
+          install_marker = None
+          for index, line in enumerate(output):
+              if line.strip() == "Install_package" and any("Installing depends" in prior for prior in output[max(0, index-5):index]):
+                  install_marker = index
+                  break
+          if install_marker is None:
+              raise SystemExit("Could not locate Install_package call in lb_binary_syslinux")
+          output[install_marker:install_marker] = [
+              "# NEBULA: stage ISOLINUX assets before syslinux package postinst",
+              "mkdir -p chroot/root/isolinux",
+              "install -m 0644 /usr/lib/ISOLINUX/isolinux.bin chroot/root/isolinux/isolinux.bin",
+              "install -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 chroot/root/isolinux/vesamenu.c32",
+              "test -s chroot/root/isolinux/isolinux.bin",
+              "test -s chroot/root/isolinux/vesamenu.c32"
+          ]
+          path.write_text("\\n".join(output) + "\\n")
           path.chmod(mode | 0o111)
           if not path.is_file() or not (path.stat().st_mode & 0o111):
               raise SystemExit("lb_binary_syslinux is missing or not executable")
