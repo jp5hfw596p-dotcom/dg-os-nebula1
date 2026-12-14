@@ -3,7 +3,7 @@ AS := nasm
 CC := gcc
 LD := ld
 
-CFLAGS := -m64 -mcmodel=small -mno-red-zone -fno-pic -fno-pie \
+CFLAGS := -m64 -mcmodel=small -mno-red-zone -mno-mmx -mno-sse -mno-sse2 -mno-avx -fno-tree-vectorize -fno-pic -fno-pie \
           -ffreestanding -fno-stack-protector -fno-builtin \
           -Wall -Wextra -Werror -O2
 HOST_CFLAGS := -std=c11 -Wall -Wextra -Werror -O2
