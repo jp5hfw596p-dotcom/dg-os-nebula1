@@ -213,6 +213,13 @@ uint64_t *irq0_handler(uint64_t *saved_context) {
         debug_serial(" FLAGS=");
         debug_hex64(next_context[17]);
         debug_serial("\\n");
+        for (uint32_t i = 0U; i < 18U; ++i) {
+            debug_serial("SCHED frame[");
+            debug_hex64(i);
+            debug_serial("]=");
+            debug_hex64(next_context[i]);
+            debug_serial("\\n");
+        }
     }
     outb(PIC1_COMMAND, 0x20U);
     return next_context;
