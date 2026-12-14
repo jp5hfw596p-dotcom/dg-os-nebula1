@@ -12,7 +12,7 @@ An experimental, original x86-64 kernel written in C and Assembly. It does **not
 - Validate paging helpers with host unit tests and exercise live page-table changes in QEMU.
 - Retain the Multiboot2 memory-map parser, physical frame allocator, IDT, timer, keyboard and shell.
 
-The current paging implementation deliberately supports only the first 1 GiB identity-mapped address window. It uses a bounded pool of 16 page tables, is single-core and not thread-safe, and does not yet provide per-process address spaces, demand paging, swap, or a kernel heap.
+The current paging implementation deliberately supports only the first 1 GiB identity-mapped address window. Page-table allocation is bounded; exhaustion is reported to the caller rather than overwriting memory. It uses a bounded pool of 16 page tables, is single-core and not thread-safe, and does not yet provide per-process address spaces, demand paging, swap, or a kernel heap.
 
 ## Build locally (Ubuntu)
 
