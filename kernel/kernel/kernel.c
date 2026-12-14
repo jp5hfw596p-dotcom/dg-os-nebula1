@@ -99,9 +99,8 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
         serial_write("Keyboard controller: first port enabled; IRQ1 handler armed\n");
         serial_write("NEBULA_KEYBOARD_IRQ_READY\n");
     } else {
-        serial_write("WARNING: keyboard controller did not become ready\n");
-        serial_write("Keyboard IRQ handler installed; controller needs attention\n");
-        serial_write("NEBULA_KEYBOARD_IRQ_READY\n");
+        serial_write("ERROR: keyboard controller initialization failed\n");
+        halt_forever();
     }
 
     __asm__ volatile ("sti");
