@@ -148,7 +148,7 @@ void exception_handler(uint64_t vector, uint64_t error_code, uint64_t *frame) {
     }
 
     serial_write("Unexpected CPU exception; system halted.\n");
-    shell_run(&stats);
+    halt_forever();
 }
 
 __attribute__((noreturn))
@@ -246,5 +246,5 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write("Serial diagnostics: OK\n");
     serial_write("NEBULA_MEMORY_MAP_OK\n");
     serial_write("NEBULA_KERNEL_OK\n");
-    halt_forever();
+    shell_run(&stats);
 }
