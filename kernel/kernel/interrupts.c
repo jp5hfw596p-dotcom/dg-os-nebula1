@@ -53,6 +53,15 @@ static void debug_serial(const char *text) {
     }
 }
 
+
+static void debug_hex64(uint64_t value) {
+    static const char digits[] = "0123456789ABCDEF";
+    for (int shift = 60; shift >= 0; shift -= 4) {
+        while ((inb(0x3FDU) & 0x20U) == 0U) __asm__ volatile ("pause");
+        outb(0x3F8U, (uint8_t)digits[(value >> (uint32_t)shift) & 0x0FU]);
+    }
+}
+
 static void io_wait(void) {
     outb(0x80U, 0U);
 }
@@ -190,6 +199,19 @@ uint64_t nebula_keyboard_interrupt_count(void) {
 uint64_t *irq0_handler(uint64_t *saved_context) {
     ++timer_ticks;
     uint64_t *next_context = nebula_scheduler_schedule(saved_context);
+    if (timer_ticks == 1U) {
+        debug_serial("SCHED saved=");
+        debug_hex64((uint64_t)(uintptr_t)saved_context);
+        debug_serial(" next=");
+        debug_hex64((uint64_t)(uintptr_t)next_context);
+        debug_serial(" RIP=");
+        debug_hex64(next_context[15]);
+        debug_serial(" CS=");
+        debug_hex64(next_context[16]);
+        debug_serial(" FLAGS=");
+        debug_hex64(next_context[17]);
+        debug_serial("\\n");
+    }
     outb(PIC1_COMMAND, 0x20U);
     return next_context;
 }
