@@ -6,8 +6,10 @@
 static volatile char input_buffer[KEYBOARD_BUFFER_SIZE];
 static volatile uint8_t input_head;
 static volatile uint8_t input_tail;
-static bool shift_down;
+static bool left_shift_down;
+static bool right_shift_down;
 static bool caps_lock;
+static bool extended_scancode;
 
 static const char normal_map[128] = {
     [0x02]='1', [0x03]='2', [0x04]='3', [0x05]='4', [0x06]='5',
@@ -35,8 +37,10 @@ static const char shifted_map[128] = {
 void nebula_keyboard_decoder_init(void) {
     input_head = 0U;
     input_tail = 0U;
-    shift_down = false;
+    left_shift_down = false;
+    right_shift_down = false;
     caps_lock = false;
+    extended_scancode = false;
 }
 
 static void queue_character(char value) {
@@ -47,20 +51,37 @@ static void queue_character(char value) {
 }
 
 void nebula_keyboard_process_scancode(uint8_t scancode) {
-    if (scancode == 0x2AU || scancode == 0x36U) {
-        shift_down = true;
+    if (scancode == 0xE0U || scancode == 0xE1U) {
+        extended_scancode = true;
         return;
     }
-    if (scancode == 0xAAU || scancode == 0xB6U) {
-        shift_down = false;
+    if (extended_scancode) {
+        extended_scancode = false;
+        return; /* Extended navigation keys are not translated yet. */
+    }
+    if (scancode == 0x2AU) {
+        left_shift_down = true;
+        return;
+    }
+    if (scancode == 0x36U) {
+        right_shift_down = true;
+        return;
+    }
+    if (scancode == 0xAAU) {
+        left_shift_down = false;
+        return;
+    }
+    if (scancode == 0xB6U) {
+        right_shift_down = false;
         return;
     }
     if (scancode == 0x3AU) {
         caps_lock = !caps_lock;
         return;
     }
-    if ((scancode & 0x80U) != 0U || scancode >= 128U) return;
+    if ((scancode & 0x80U) != 0U) return;
 
+    const bool shift_down = left_shift_down || right_shift_down;
     char value = normal_map[scancode];
     if (value >= 'a' && value <= 'z') {
         const bool uppercase = shift_down != caps_lock;
