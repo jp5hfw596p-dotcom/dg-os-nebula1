@@ -81,7 +81,7 @@ bool nebula_pmm_init(const void *mb2_info, size_t buffer_size,
     reserve_range(kernel_start, kernel_end);
     reserve_range(boot_info_start, boot_info_end);
     initialized = true;
-    nebula_pmm_debug_stage = 7U; return true;
+    return true;
 }
 uint64_t nebula_pmm_alloc_frame(void) {
     if (!initialized || !free_frames) return 0U;
