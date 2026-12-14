@@ -198,6 +198,7 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
         halt_forever();
     }
 
+    serial_write("NEBULA_PMM_BEGIN\n");
     if (!nebula_pmm_init((const void *)(uintptr_t)boot_info, total_size,
                          (uint64_t)(uintptr_t)__kernel_start,
                          (uint64_t)(uintptr_t)__kernel_end,
