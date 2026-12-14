@@ -66,13 +66,13 @@ host-test: | $(BUILD)
 
 test: host-test iso
 	@rm -f $(BUILD)/serial.log; { \
-		sleep 0.5; printf 'sendkey a\\n'; sleep 1; \
-		printf 'sendkey h\\nsendkey e\\nsendkey l\\nsendkey p\\nsendkey ret\\n'; sleep 0.5; \
-		printf 'sendkey v\\nsendkey e\\nsendkey r\\nsendkey s\\nsendkey i\\nsendkey o\\nsendkey n\\nsendkey ret\\n'; sleep 0.5; \
-		printf 'sendkey m\\nsendkey e\\nsendkey m\\nsendkey i\\nsendkey n\\nsendkey f\\nsendkey o\\nsendkey ret\\n'; sleep 0.5; \
-		printf 'sendkey p\\nsendkey m\\nsendkey m\\nsendkey ret\\n'; sleep 0.5; \
-		printf 'sendkey c\\nsendkey l\\nsendkey e\\nsendkey a\\nsendkey r\\nsendkey ret\\n'; sleep 0.5; \
-		printf 'quit\\n'; \
+		sleep 0.5; printf 'sendkey a\n'; sleep 1; \
+		printf 'sendkey h\nsendkey e\nsendkey l\nsendkey p\nsendkey ret\n'; sleep 0.5; \
+		printf 'sendkey v\nsendkey e\nsendkey r\nsendkey s\nsendkey i\nsendkey o\nsendkey n\nsendkey ret\n'; sleep 0.5; \
+		printf 'sendkey m\nsendkey e\nsendkey m\nsendkey i\nsendkey n\nsendkey f\nsendkey o\nsendkey ret\n'; sleep 0.5; \
+		printf 'sendkey p\nsendkey m\nsendkey m\nsendkey ret\n'; sleep 0.5; \
+		printf 'sendkey c\nsendkey l\nsendkey e\nsendkey a\nsendkey r\nsendkey ret\n'; sleep 0.5; \
+		printf 'quit\n'; \
 	} | timeout 20s qemu-system-x86_64 \
 		-machine q35 -m 256M -cdrom $(BUILD)/nebula-kernel.iso \
 		-boot d -display none -monitor stdio -serial file:$(BUILD)/serial.log \
