@@ -52,6 +52,7 @@ ntfs-3g
 # shipped separately in mint-installer.list.binary for offline installation.
 grub-pc
 grub-pc-bin
+syslinux-utils
 sudo
 curl
 wget
