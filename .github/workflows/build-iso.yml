@@ -70,9 +70,18 @@ jobs:
           test -s /usr/lib/syslinux/modules/bios/vesamenu.c32
           mkdir -p config/bootloaders/isolinux
           cp -a /usr/share/live/build/bootloaders/isolinux/. config/bootloaders/isolinux/
+          # live-build's binary_syslinux calls the legacy `rsvg` command
+          # while processing upstream SVG menu artwork. The runner-side alias
+          # is not available inside the build chroot, so remove only those
+          # optional vector artwork files before live-build processes them.
+          find config/bootloaders/isolinux -type f \\( -name '*.svg' -o -name '*.svgz' \\) -delete
           rm -f config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32
           install -m 0644 /usr/lib/ISOLINUX/isolinux.bin config/bootloaders/isolinux/isolinux.bin
           install -m 0644 /usr/lib/syslinux/modules/bios/vesamenu.c32 config/bootloaders/isolinux/vesamenu.c32
+          if find config/bootloaders/isolinux -type f \\( -name '*.svg' -o -name '*.svgz' \\) -print -quit | grep -q .; then
+            echo "SVG assets remain in the Syslinux tree"
+            exit 1
+          fi
           test -s config/bootloaders/isolinux/isolinux.bin
           test -s config/bootloaders/isolinux/vesamenu.c32
 
