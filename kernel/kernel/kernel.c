@@ -145,10 +145,6 @@ void exception_handler(uint64_t vector, uint64_t error_code, uint64_t *frame) {
     serial_write_u64(vector);
     serial_write(" error=");
     serial_write_hex64(error_code);
-    serial_write(" PMM-stage=");
-    serial_write_u64(nebula_pmm_debug_stage);
-    serial_write(" RIP=");
-    serial_write_hex64(frame[17]);
     serial_write("\n");
 
     if (vector == 3U && error_code == 0U) {
@@ -208,9 +204,6 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write("Interrupt descriptor table: loaded (IRQ0, IRQ1)\n");
     serial_write("NEBULA_IDT_OK\n");
 
-    serial_write("PMM init function address=");
-    serial_write_hex64((uint64_t)(uintptr_t)nebula_pmm_init);
-    serial_write("\nNEBULA_PMM_BEGIN\n");
     if (!nebula_pmm_init((const void *)(uintptr_t)boot_info, total_size,
                          (uint64_t)(uintptr_t)__kernel_start,
                          (uint64_t)(uintptr_t)__kernel_end,
