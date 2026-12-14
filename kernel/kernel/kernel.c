@@ -56,14 +56,21 @@ static void halt_forever(void) {
     for (;;) __asm__ volatile ("cli; hlt");
 }
 
-/* Called by the assembly exception stubs. Never return from a CPU fault. */
-__attribute__((noreturn))
+/* Return only from the deliberately triggered, recoverable INT3 test. */
 void exception_handler(uint64_t vector, uint64_t error_code) {
     serial_write("\nNEBULA CPU EXCEPTION vector=");
     serial_write_u64(vector);
     serial_write(" error=");
     serial_write_hex64(error_code);
-    serial_write("\nSystem halted for diagnostics.\n");
+    serial_write("\n");
+
+    if (vector == 3U && error_code == 0U) {
+        serial_write("INT3 breakpoint handler: vector and error code verified\n");
+        serial_write("NEBULA_EXCEPTION_INT3_OK\n");
+        return;
+    }
+
+    serial_write("Unexpected CPU exception; system halted.\n");
     halt_forever();
 }
 
@@ -113,6 +120,10 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write("NEBULA_EXCEPTIONS_READY\n");
     serial_write("Interrupt descriptor table: loaded (IRQ0, IRQ1)\n");
     serial_write("NEBULA_IDT_OK\n");
+
+    /* Exercise the real vector-3 gate and verify that iretq resumes here. */
+    __asm__ volatile ("int3");
+    serial_write("Execution resumed after INT3 handler\n");
 
     const bool keyboard_ready = nebula_keyboard_init();
     if (keyboard_ready) {
