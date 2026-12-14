@@ -6,9 +6,10 @@ LD := ld
 CFLAGS := -m64 -mcmodel=small -mno-red-zone -fno-pic -fno-pie \
           -ffreestanding -fno-stack-protector -fno-builtin \
           -Wall -Wextra -Werror -O2
+HOST_CFLAGS := -std=c11 -Wall -Wextra -Werror -O2
 LDFLAGS := -nostdlib -z max-page-size=0x1000 -T linker.ld
 
-.PHONY: all clean iso test
+.PHONY: all clean iso host-test test
 all: iso
 
 $(BUILD):
@@ -17,11 +18,14 @@ $(BUILD):
 $(BUILD)/entry.o: boot/entry.asm | $(BUILD)
 	$(AS) -f elf64 $< -o $@
 
-$(BUILD)/kernel.o: kernel/kernel.c | $(BUILD)
+$(BUILD)/kernel.o: kernel/kernel.c kernel/memory_map.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/kernel.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/kernel.o
+$(BUILD)/memory_map.o: kernel/memory_map.c kernel/memory_map.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/kernel.o $(BUILD)/memory_map.o linker.ld
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/kernel.o $(BUILD)/memory_map.o
 	grub-file --is-x86-multiboot2 $@
 
 iso: $(BUILD)/kernel.elf
@@ -30,7 +34,11 @@ iso: $(BUILD)/kernel.elf
 	cp grub/grub.cfg $(BUILD)/iso/boot/grub/grub.cfg
 	grub-mkrescue -o $(BUILD)/nebula-kernel.iso $(BUILD)/iso
 
-test: iso
+host-test: | $(BUILD)
+	$(CC) $(HOST_CFLAGS) kernel/memory_map.c tests/test_memory_map.c -o $(BUILD)/test-memory-map
+	$(BUILD)/test-memory-map
+
+test: host-test iso
 	@rm -f $(BUILD)/serial.log; status=0; timeout 15s qemu-system-x86_64 \
 		-machine q35 -m 256M -cdrom $(BUILD)/nebula-kernel.iso \
 		-boot d -display none -monitor none -serial file:$(BUILD)/serial.log \
