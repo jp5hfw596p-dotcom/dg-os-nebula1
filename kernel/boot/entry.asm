@@ -99,9 +99,9 @@ align 16
 boot_magic: resd 1
 boot_info:  resd 1
 align 4096
-pml4: resq 512
-page_directory_pointer: resq 512
-page_directory: resq 512
+pml4: resb 4096
+page_directory_pointer: resb 4096
+page_directory: resb 4096
 align 16
 stack_bottom: resb 16384
 stack_top:
