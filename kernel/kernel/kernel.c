@@ -236,20 +236,28 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
         halt_forever();
     }
     uint64_t translated = 0U;
-    if (!nebula_paging_translate(0x00403000ULL, &translated) ||
+    uint64_t page_flags = 0U;
+    if (!nebula_paging_nx_available() ||
+        !nebula_paging_translate(0x00403000ULL, &translated) ||
         translated != 0x00403000ULL ||
-        !nebula_paging_map(0x00403000ULL, 0x08003000ULL, NEBULA_PAGE_WRITE) ||
+        !nebula_paging_map(0x00403000ULL, 0x08003000ULL, NEBULA_PAGE_NO_EXECUTE) ||
         !nebula_paging_translate(0x00403123ULL, &translated) ||
         translated != 0x08003123ULL ||
+        !nebula_paging_get_flags(0x00403000ULL, &page_flags) ||
+        (page_flags & NEBULA_PAGE_WRITE) != 0U ||
+        (page_flags & NEBULA_PAGE_NO_EXECUTE) == 0U ||
         !nebula_paging_unmap(0x00403000ULL) ||
         !nebula_paging_map(0x00403000ULL, 0x00403000ULL, NEBULA_PAGE_WRITE) ||
         !nebula_paging_translate(0x00403000ULL, &translated) ||
-        translated != 0x00403000ULL) {
-        serial_write("ERROR: 4 KiB page mapping self-test failed\n");
+        translated != 0x00403000ULL ||
+        !nebula_paging_get_flags(0x00403000ULL, &page_flags) ||
+        (page_flags & NEBULA_PAGE_WRITE) == 0U ||
+        (page_flags & NEBULA_PAGE_NO_EXECUTE) != 0U) {
+        serial_write("ERROR: 4 KiB page mapping/protection self-test failed\n");
         halt_forever();
     }
-    serial_write("Virtual memory: 4 KiB map/unmap/translate verified\n");
-    serial_write("NEBULA_PAGING_INIT_OK\nNEBULA_PAGING_4K_OK\n");
+    serial_write("Virtual memory: 4 KiB mapping, write protection and NX verified\n");
+    serial_write("NEBULA_PAGING_INIT_OK\nNEBULA_PAGING_4K_OK\nNEBULA_PAGING_PROTECTION_OK\n");
 
     if (!nebula_pmm_init((const void *)(uintptr_t)boot_info, total_size,
                          (uint64_t)(uintptr_t)__kernel_start,

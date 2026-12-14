@@ -85,6 +85,7 @@ test: host-test iso
 		-no-reboot -no-shutdown || true; \
 		grep -q NEBULA_PAGING_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing paging initialization marker'; exit 1; }; \
 		grep -q NEBULA_PAGING_4K_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing 4 KiB paging marker'; exit 1; }; \
+		grep -q NEBULA_PAGING_PROTECTION_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing paging protection marker'; exit 1; }; \
 		grep -q NEBULA_CONSOLE_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing console marker'; exit 1; }; \
 		grep -q NEBULA_EXCEPTIONS_READY $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing exception marker'; exit 1; }; \
 		grep -q NEBULA_IDT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing IDT marker'; exit 1; }; \
