@@ -271,7 +271,7 @@ jobs:
             --architectures amd64 \
             --archive-areas "main universe restricted multiverse" \
             --binary-images iso-hybrid \
-            --bootloader grub \
+            --bootloader grub2 \
             --initramfs casper \
             --debian-installer false \
             --linux-packages linux-image \
@@ -360,21 +360,6 @@ jobs:
           PY
           sh -n /usr/lib/live/build/lb_binary_syslinux
           test -x /usr/lib/live/build/lb_binary_syslinux
-          # Ubuntu Noble has no grub-legacy package; live-build's GRUB helper
-          # still requests that obsolete package name. Map it to grub-pc,
-          # which is the supported BIOS GRUB package in Noble.
-          sudo python3 - <<'PY'
-          from pathlib import Path
-          path = Path("/usr/lib/live/build/lb_binary_grub")
-          if not path.is_file():
-              raise SystemExit("live-build GRUB helper is missing")
-          text = path.read_text()
-          if "grub-legacy" not in text:
-              raise SystemExit("Expected obsolete grub-legacy package reference was not found")
-          path.write_text(text.replace("grub-legacy", "grub-pc"))
-          PY
-          sh -n /usr/lib/live/build/lb_binary_grub
-          grep -q 'grub-pc' /usr/lib/live/build/lb_binary_grub
 
       - name: Build Ubuntu 24.04 NEBULA ISO
         working-directory: build-ubuntu
