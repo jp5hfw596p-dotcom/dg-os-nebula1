@@ -158,6 +158,21 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write("Keyboard IRQ events observed: ");
     serial_write_u64(nebula_keyboard_interrupt_count());
     serial_write("\n");
+
+    /* Allow the QEMU monitor to inject a real PS/2 make/break sequence. */
+    const uint64_t keyboard_deadline = nebula_timer_ticks() + 100U;
+    char received_key = '\0';
+    while (nebula_timer_ticks() < keyboard_deadline && received_key == '\0') {
+        received_key = nebula_keyboard_read_char();
+        if (received_key == '\0') __asm__ volatile ("hlt");
+    }
+    if (received_key == 'a') {
+        serial_write("Keyboard scan code decoded as character: a\n");
+        serial_write("NEBULA_KEYBOARD_CHAR_OK\n");
+    } else {
+        serial_write("Keyboard character test did not receive expected 'a'\n");
+    }
+
     serial_write("Memory map validation: OK\n");
     serial_write("Serial diagnostics: OK\n");
     serial_write("NEBULA_MEMORY_MAP_OK\n");
