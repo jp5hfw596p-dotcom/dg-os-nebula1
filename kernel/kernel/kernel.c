@@ -2,6 +2,10 @@
 #include "memory_map.h"
 #include "interrupts.h"
 #include "console.h"
+#include "pmm.h"
+
+extern uint8_t __kernel_start[];
+extern uint8_t __kernel_end[];
 
 #define COM1 0x3F8U
 #define IDENTITY_MAP_LIMIT (1ULL << 30)
@@ -75,7 +79,7 @@ static void shell_execute(const char *command,
         nebula_console_clear();
         serial_write("NEBULA_SHELL_CLEAR_OK\n");
     } else if (shell_equals(command, "version")) {
-        serial_write("DG OS NEBULA Kernel v0.7 | x86_64\n");
+        serial_write("DG OS NEBULA Kernel v0.8 | x86_64\n");
         serial_write("NEBULA_SHELL_VERSION_OK\n");
     } else if (shell_equals(command, "meminfo")) {
         serial_write("Usable memory entries: ");
@@ -83,6 +87,16 @@ static void shell_execute(const char *command,
         serial_write("\nUsable memory bytes: ");
         serial_write_u64(stats->usable_bytes);
         serial_write("\nNEBULA_SHELL_MEMINFO_OK\n");
+    } else if (shell_equals(command, "pmm")) {
+        const uint64_t before = nebula_pmm_free_frames();
+        const uint64_t frame = nebula_pmm_alloc_frame();
+        if (frame != 0U && nebula_pmm_free_frame(frame) && nebula_pmm_free_frames() == before) {
+            serial_write("PMM allocation/free test passed; frame=");
+            serial_write_u64(frame);
+            serial_write("\nNEBULA_PMM_ALLOC_OK\nNEBULA_SHELL_PMM_OK\n");
+        } else {
+            serial_write("PMM allocation/free test FAILED\n");
+        }
     } else if (command[0] != '\0') {
         serial_write("Unknown command: ");
         serial_write(command);
@@ -183,6 +197,18 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
         serial_write("ERROR: Multiboot2 memory map validation failed\n");
         halt_forever();
     }
+
+    if (!nebula_pmm_init((const void *)(uintptr_t)boot_info, total_size,
+                         (uint64_t)(uintptr_t)__kernel_start,
+                         (uint64_t)(uintptr_t)__kernel_end,
+                         (uint64_t)boot_info,
+                         (uint64_t)boot_info + total_size)) {
+        serial_write("ERROR: physical memory manager initialization failed\n");
+        halt_forever();
+    }
+    serial_write("Physical memory manager initialized; free frames=");
+    serial_write_u64(nebula_pmm_free_frames());
+    serial_write("\nNEBULA_PMM_INIT_OK\n");
 
     serial_write("Boot protocol: Multiboot2 OK\n");
     serial_write("CPU mode: 64-bit long mode OK\n");
