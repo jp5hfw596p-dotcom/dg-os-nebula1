@@ -147,6 +147,8 @@ void exception_handler(uint64_t vector, uint64_t error_code, uint64_t *frame) {
     serial_write_hex64(error_code);
     serial_write(" PMM-stage=");
     serial_write_u64(nebula_pmm_debug_stage);
+    serial_write(" RIP=");
+    serial_write_hex64(frame[17]);
     serial_write("\n");
 
     if (vector == 3U && error_code == 0U) {
