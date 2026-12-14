@@ -8,7 +8,7 @@ Type=oneshot
 ExecStart=/usr/local/sbin/nebula-sddm-diagnostics
 StandardOutput=journal+console
 StandardError=journal+console
-TimeoutStartSec=50
+TimeoutStartSec=150
 
 [Install]
 WantedBy=graphical.target
