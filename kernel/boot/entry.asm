@@ -95,13 +95,15 @@ gdt64:
     dq gdt64
 
 SECTION .bss
-align 16
+alignb 16
 boot_magic: resd 1
 boot_info:  resd 1
-align 4096
+alignb 4096
 pml4: resb 4096
 page_directory_pointer: resb 4096
 page_directory: resb 4096
-align 16
+alignb 16
 stack_bottom: resb 16384
 stack_top:
+
+SECTION .note.GNU-stack noalloc noexec nowrite progbits
