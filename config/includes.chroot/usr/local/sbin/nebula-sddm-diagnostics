@@ -4,9 +4,9 @@ set +e
 echo "===== NEBULA DESKTOP CHECK BEGIN ====="
 echo "NEBULA live user check: $(getent passwd nebula || echo missing)"
 
-# Plasma may run on either X11 or Wayland. Detect both window managers.
+# Plasma startup is slow under QEMU TCG; allow the full first-login sequence.
 READY=0
-for attempt in $(seq 1 25); do
+for attempt in $(seq 1 70); do
   PLASMA_SHELL="$(pgrep -u nebula -x plasmashell 2>/dev/null)"
   KWIN_X11="$(pgrep -u nebula -x kwin_x11 2>/dev/null)"
   KWIN_WAYLAND="$(pgrep -u nebula -x kwin_wayland 2>/dev/null)"
@@ -36,8 +36,8 @@ fi
 
 echo "--- user session ---"
 loginctl list-sessions --no-legend 2>&1
-echo "--- SDDM journal (last 3 minutes) ---"
-journalctl -b -u sddm.service --since "-3 min" --no-pager -o short-monotonic 2>&1 | tail -n 100
+echo "--- SDDM journal (last 5 minutes) ---"
+journalctl -b -u sddm.service --since "-5 min" --no-pager -o short-monotonic 2>&1 | tail -n 100
 echo "--- live user service ---"
 journalctl -b -u nebula-live-user.service --no-pager -o short-monotonic 2>&1 | tail -n 40
 echo "===== NEBULA DESKTOP CHECK END ====="
