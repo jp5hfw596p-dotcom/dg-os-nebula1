@@ -125,8 +125,35 @@ SECTION .rodata
 align 8
 global exception_stub_table
 exception_stub_table:
-%assign i 0
-%rep 32
-    dq exception_stub_%+i
-%assign i i+1
-%endrep
+    dq exception_stub_0
+    dq exception_stub_1
+    dq exception_stub_2
+    dq exception_stub_3
+    dq exception_stub_4
+    dq exception_stub_5
+    dq exception_stub_6
+    dq exception_stub_7
+    dq exception_stub_8
+    dq exception_stub_9
+    dq exception_stub_10
+    dq exception_stub_11
+    dq exception_stub_12
+    dq exception_stub_13
+    dq exception_stub_14
+    dq exception_stub_15
+    dq exception_stub_16
+    dq exception_stub_17
+    dq exception_stub_18
+    dq exception_stub_19
+    dq exception_stub_20
+    dq exception_stub_21
+    dq exception_stub_22
+    dq exception_stub_23
+    dq exception_stub_24
+    dq exception_stub_25
+    dq exception_stub_26
+    dq exception_stub_27
+    dq exception_stub_28
+    dq exception_stub_29
+    dq exception_stub_30
+    dq exception_stub_31
