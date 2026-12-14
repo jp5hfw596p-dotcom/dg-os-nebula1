@@ -7,6 +7,8 @@ extern irq0_handler
 extern irq1_handler
 extern exception_handler
 
+global exception_gp_test
+
 %macro SAVE_CONTEXT 0
     push rax
     push rbx
@@ -116,6 +118,7 @@ exception_common:
     ; stub's vector and error code are immediately above that saved frame.
     mov rdi, [rbx + 120]
     mov rsi, [rbx + 128]
+    mov rdx, rbx
     call exception_handler
 
     ; The diagnostic handler returns only for the expected INT3 test.
@@ -138,6 +141,13 @@ exception_common:
     pop rax
     add rsp, 16
     iretq
+
+; Trigger a controlled #GP by loading an invalid data-segment selector.
+; The handler advances the saved RIP over the two-byte MOV DS instruction.
+exception_gp_test:
+    mov ax, 0xFFFF
+    mov ds, ax
+    ret
 
 SECTION .rodata
 align 8
