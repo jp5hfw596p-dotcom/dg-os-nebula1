@@ -1,0 +1,17 @@
+[PlasmaViews][Panel 1]
+floating=1
+
+[PlasmaViews][Panel 1][Defaults]
+thickness=52
+
+[PlasmaViews][Panel 1][Horizontal1280]
+floating=1
+alignment=2
+panelOpacity=2
+panelLengthMode=1
+
+[PlasmaViews][Panel 1][Horizontal1920]
+floating=1
+alignment=2
+panelOpacity=2
+panelLengthMode=1

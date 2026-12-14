@@ -71,6 +71,16 @@ test -s "$AUTOLOGIN_CONF"
 grep -q '^User=nebula$' "$AUTOLOGIN_CONF"
 grep -q '^Session=plasmax11.desktop$' "$AUTOLOGIN_CONF"
 
+# Validate the centered floating dock configuration consumed by Plasma.
+SKEL_PLASMA=/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
+SKEL_VIEWS=/etc/skel/.config/plasmashellrc
+test -s "$SKEL_PLASMA"
+test -s "$SKEL_VIEWS"
+grep -Fq 'AppletOrder=2;3;4;5' "$SKEL_PLASMA"
+grep -Fq 'launchers=applications:firefox-esr.desktop' "$SKEL_PLASMA"
+grep -Fq '[PlasmaViews][Panel 1][Horizontal1280]' "$SKEL_VIEWS"
+grep -Fq 'floating=1' "$SKEL_VIEWS"
+grep -Fq 'alignment=2' "$SKEL_VIEWS"
 # Install the branded Plasma desktop layout for the first live-user session.
 SKEL_DESKTOP=/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
 test -s "$SKEL_DESKTOP"

@@ -29,3 +29,10 @@ activeBackground=18,31,67
 activeForeground=255,255,255
 inactiveBackground=12,18,42
 inactiveForeground=190,200,225
+
+[Colors:Header]
+BackgroundNormal=8,16,43
+ForegroundNormal=235,247,255
+[Colors:Header][Inactive]
+BackgroundNormal=5,10,28
+ForegroundNormal=185,205,235
