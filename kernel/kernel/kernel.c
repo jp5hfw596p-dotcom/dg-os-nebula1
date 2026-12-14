@@ -73,7 +73,7 @@ static bool shell_equals(const char *left, const char *right) {
 static void shell_execute(const char *command,
                           const nebula_memory_map_stats_t *stats) {
     if (shell_equals(command, "help")) {
-        serial_write("Commands: help clear version meminfo\n");
+        serial_write("Commands: help clear version meminfo pmm\n");
         serial_write("NEBULA_SHELL_HELP_OK\n");
     } else if (shell_equals(command, "clear")) {
         nebula_console_clear();
@@ -171,7 +171,7 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     nebula_console_init();
     serial_write("NEBULA_CONSOLE_OK\n");
     serial_write("\nDG OS NEBULA - ORIGINAL KERNEL\n");
-    serial_write("NEBULA Kernel v0.7 | x86_64 long mode\n");
+    serial_write("NEBULA Kernel v0.8 | x86_64 long mode\n");
 
     if (boot_magic != MB2_BOOT_MAGIC) {
         serial_write("ERROR: invalid Multiboot2 boot signature\n");
