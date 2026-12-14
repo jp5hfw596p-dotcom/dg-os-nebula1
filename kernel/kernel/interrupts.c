@@ -1,4 +1,5 @@
 #include "interrupts.h"
+#include "scheduler.h"
 
 #define PIC1_COMMAND 0x20U
 #define PIC1_DATA    0x21U
@@ -186,9 +187,11 @@ uint64_t nebula_keyboard_interrupt_count(void) {
     return keyboard_irqs;
 }
 
-void irq0_handler(void) {
+uint64_t *irq0_handler(uint64_t *saved_context) {
     ++timer_ticks;
+    uint64_t *next_context = nebula_scheduler_schedule(saved_context);
     outb(PIC1_COMMAND, 0x20U);
+    return next_context;
 }
 
 void irq1_handler(void) {

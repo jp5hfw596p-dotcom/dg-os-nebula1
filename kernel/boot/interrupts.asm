@@ -52,7 +52,9 @@ global exception_gp_test
 irq0_stub:
     cld
     SAVE_CONTEXT
+    mov rdi, rbx
     call irq0_handler
+    mov rbx, rax
     RESTORE_CONTEXT
 
 irq1_stub:

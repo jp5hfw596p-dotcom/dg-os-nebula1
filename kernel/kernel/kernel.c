@@ -5,6 +5,7 @@
 #include "pmm.h"
 #include "paging.h"
 #include "heap.h"
+#include "scheduler.h"
 
 extern uint8_t __kernel_start[];
 extern uint8_t __kernel_end[];
@@ -17,6 +18,10 @@ extern uint8_t nebula_page_directory[];
 #define MB2_BOOT_MAGIC 0x36D76289U
 
 static uint64_t paging_table_pool[16][512] __attribute__((aligned(4096)));
+static volatile uint64_t scheduler_task_a_runs;
+static volatile uint64_t scheduler_task_b_runs;
+static void scheduler_task_a(void) { for (;;) { ++scheduler_task_a_runs; __asm__ volatile ("pause"); } }
+static void scheduler_task_b(void) { for (;;) { ++scheduler_task_b_runs; __asm__ volatile ("pause"); } }
 static void *heap_page_provider(size_t minimum_size,size_t *region_size){
  if(!region_size||!minimum_size||minimum_size>SIZE_MAX-(NEBULA_PMM_PAGE_SIZE-1U))return NULL;
  uint64_t pages=(minimum_size+NEBULA_PMM_PAGE_SIZE-1U)/NEBULA_PMM_PAGE_SIZE;
@@ -91,7 +96,7 @@ static void shell_execute(const char *command,
         nebula_console_clear();
         serial_write("NEBULA_SHELL_CLEAR_OK\n");
     } else if (shell_equals(command, "version")) {
-        serial_write("DG OS NEBULA Kernel v0.12 | x86_64\n");
+        serial_write("DG OS NEBULA Kernel v0.13 | x86_64\n");
         serial_write("NEBULA_SHELL_VERSION_OK\n");
     } else if (shell_equals(command, "meminfo")) {
         serial_write("Usable memory entries: ");
@@ -292,6 +297,14 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write("Heap expanded with contiguous PMM frames; write/free test passed\n");
     serial_write("NEBULA_HEAP_GROWTH_OK\n");
 
+    if (!nebula_scheduler_init() ||
+        !nebula_scheduler_create(scheduler_task_a) ||
+        !nebula_scheduler_create(scheduler_task_b)) {
+        serial_write("ERROR: scheduler task initialization failed\n");
+        halt_forever();
+    }
+    serial_write("Round-robin scheduler initialized; two kernel tasks ready\n");
+    serial_write("NEBULA_SCHEDULER_INIT_OK\n");
     serial_write("Boot protocol: Multiboot2 OK\n");
     serial_write("CPU mode: 64-bit long mode OK\n");
     serial_write("Paging: 1 GiB identity map plus dynamic 4 KiB pages OK\n");
@@ -321,6 +334,13 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write("PIT timer: 100 Hz interrupt verified, ticks=");
     serial_write_u64(nebula_timer_ticks());
     serial_write("\nNEBULA_TIMER_OK\n");
+    if (scheduler_task_a_runs != 0U && scheduler_task_b_runs != 0U) {
+        serial_write("Both scheduled kernel tasks received CPU time\n");
+        serial_write("NEBULA_SCHEDULER_OK\n");
+    } else {
+        serial_write("ERROR: scheduler did not run both tasks\n");
+        halt_forever();
+    }
     serial_write("Keyboard IRQ events observed: ");
     serial_write_u64(nebula_keyboard_interrupt_count());
     serial_write("\n");

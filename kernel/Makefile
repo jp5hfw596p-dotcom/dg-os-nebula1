@@ -21,7 +21,7 @@ $(BUILD)/entry.o: boot/entry.asm | $(BUILD)
 $(BUILD)/interrupts.o: boot/interrupts.asm | $(BUILD)
 	$(AS) -f elf64 $< -o $@
 
-$(BUILD)/kernel.o: kernel/kernel.c kernel/memory_map.h kernel/interrupts.h kernel/console.h kernel/pmm.h kernel/paging.h kernel/heap.h | $(BUILD)
+$(BUILD)/kernel.o: kernel/kernel.c kernel/memory_map.h kernel/interrupts.h kernel/console.h kernel/pmm.h kernel/paging.h kernel/heap.h kernel/scheduler.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/memory_map.o: kernel/memory_map.c kernel/memory_map.h | $(BUILD)
@@ -45,8 +45,11 @@ $(BUILD)/paging.o: kernel/paging.c kernel/paging.h | $(BUILD)
 $(BUILD)/interrupts-c.o: kernel/interrupts.c kernel/interrupts.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/heap.o $(BUILD)/interrupts-c.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/heap.o $(BUILD)/interrupts-c.o
+$(BUILD)/scheduler.o: kernel/scheduler.c kernel/scheduler.h kernel/heap.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/heap.o $(BUILD)/interrupts-c.o $(BUILD)/scheduler.o linker.ld
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/paging.o $(BUILD)/heap.o $(BUILD)/interrupts-c.o $(BUILD)/scheduler.o
 	grub-file --is-x86-multiboot2 $@
 
 iso: $(BUILD)/kernel.elf
@@ -67,6 +70,8 @@ host-test: | $(BUILD)
 	$(CC) $(HOST_CFLAGS) -DNEBULA_PAGING_HOST_TEST kernel/paging.c tests/test_paging.c -o $(BUILD)/test-paging
 	$(BUILD)/test-paging
 	$(CC) $(HOST_CFLAGS) kernel/heap.c tests/test_heap.c -o $(BUILD)/test-heap
+	$(CC) $(HOST_CFLAGS) kernel/heap.c kernel/scheduler.c tests/test_scheduler.c -o $(BUILD)/test-scheduler
+	$(BUILD)/test-scheduler
 	$(BUILD)/test-heap
 
 test: host-test iso
@@ -97,6 +102,8 @@ test: host-test iso
 		grep -q NEBULA_PMM_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM initialization marker'; exit 1; }; \
 		grep -q NEBULA_HEAP_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap initialization marker'; exit 1; }; \
 		grep -q NEBULA_HEAP_GROWTH_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap growth marker'; exit 1; }; \
+		grep -q NEBULA_SCHEDULER_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo "Missing scheduler initialization marker"; exit 1; }; \
+		grep -q NEBULA_SCHEDULER_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo "Missing scheduler execution marker"; exit 1; }; \
 		grep -q NEBULA_HEAP_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap allocation marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_HEAP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap shell marker'; exit 1; }; \
 		grep -q NEBULA_PMM_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM allocation marker'; exit 1; }; \
@@ -107,7 +114,7 @@ test: host-test iso
 		grep -q NEBULA_SHELL_VERSION_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing shell version marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_MEMINFO_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing shell meminfo marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_CLEAR_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing shell clear marker'; exit 1; }; \
-		echo 'QEMU boot, paging, keyboard, physical memory manager, kernel heap and NEBULA shell tests passed.'
+		echo 'QEMU boot, paging, memory, preemptive scheduler and NEBULA shell tests passed.'
 
 clean:
 	rm -rf $(BUILD)
