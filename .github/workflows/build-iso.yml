@@ -121,13 +121,13 @@ jobs:
           set -eu
           for DIR in binary/isolinux binary/boot/grub; do
             if [ -d "$DIR" ]; then
-              find "$DIR" -type f \\( -name '*.cfg' -o -name '*.txt' -o -name '*.conf' \\) -exec sed -i \\
-                -e 's/Debian GNU\\/Linux 13 (trixie) amd64/DG OS NEBULA/g' \\
-                -e 's/Debian GNU\\/Linux 13 (trixie)/DG OS NEBULA/g' \\
-                -e 's/Debian GNU\\/Linux 13/DG OS NEBULA/g' \\
-                -e 's/Debian GNU\\/Linux Live/DG OS NEBULA Live/g' \\
-                -e 's/Debian GNU\\/Linux/DG OS NEBULA/g' \\
-                -e 's/Debian Live/NEBULA Live/g' \\
+              find "$DIR" -type f \( -name '*.cfg' -o -name '*.txt' -o -name '*.conf' \) -exec sed -i \
+                -e 's/Debian GNU\/Linux 13 (trixie) amd64/DG OS NEBULA/g' \
+                -e 's/Debian GNU\/Linux 13 (trixie)/DG OS NEBULA/g' \
+                -e 's/Debian GNU\/Linux 13/DG OS NEBULA/g' \
+                -e 's/Debian GNU\/Linux Live/DG OS NEBULA Live/g' \
+                -e 's/Debian GNU\/Linux/DG OS NEBULA/g' \
+                -e 's/Debian Live/NEBULA Live/g' \
                 -e 's/Debian/NEBULA/g' {} +
             fi
           done
