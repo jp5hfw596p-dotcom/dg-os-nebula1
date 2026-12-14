@@ -16,13 +16,21 @@ bool nebula_heap_add_region(void*mem,size_t size){
  size_t pos=0;while(pos<region_count&&regions[pos].start<start)pos++;for(size_t i=region_count;i>pos;i--)regions[i]=regions[i-1U];regions[pos]=(region_t){start,end};region_count++;
  block_t*b=mem;b->size=size-sizeof(block_t);b->magic=MAGIC;b->free=1;b->reserved=0;b->pad=0;
  block_t*prev=NULL,*next=first;while(next&&(uintptr_t)next<start){prev=next;next=next->next;}b->prev=prev;b->next=next;if(prev)prev->next=b;else first=b;if(next)next->prev=b;
- if(prev)merge(prev);if(b->magic==MAGIC)merge(b);return true;
+ if (prev != NULL) { merge(prev); }
+ if (b->magic == MAGIC) { merge(b); }
+ return true;
 }
 bool nebula_heap_init(void*mem,size_t size){ready=false;first=NULL;region_count=0;provider=NULL;ready=true;if(!nebula_heap_add_region(mem,size)){ready=false;first=NULL;region_count=0;return false;}return true;}
 void*nebula_heap_alloc(size_t n){
- if(!ready||!n)return NULL;size_t need;if(!aligned_size(n,&need))return NULL;
+ if (!ready || !n) return NULL;
+ size_t need;
+ if (!aligned_size(n, &need)) return NULL;
  for(;;){for(block_t*b=first;b;b=b->next){if(!valid(b)||b->magic!=MAGIC)return NULL;if(!b->free||b->size<need)continue;size_t rem=b->size-need;if(rem>=sizeof(block_t)+16U){block_t*s=(block_t*)((uint8_t*)(b+1)+need);s->size=rem-sizeof(block_t);s->magic=MAGIC;s->free=1;s->reserved=0;s->prev=b;s->next=b->next;s->pad=0;if(s->next)s->next->prev=s;b->next=s;b->size=need;}b->free=0;return b+1;}
-  if(!provider||need>SIZE_MAX-sizeof(block_t))return NULL;size_t actual=0;void*mem=provider(need+sizeof(block_t),&actual);if(!mem||actual<need+sizeof(block_t)||!nebula_heap_add_region(mem,actual))return NULL;}
+  if (!provider || need > SIZE_MAX - sizeof(block_t)) return NULL;
+  size_t actual = 0U;
+  void *mem = provider(need + sizeof(block_t), &actual);
+  if (!mem || actual < need + sizeof(block_t) || !nebula_heap_add_region(mem, actual)) return NULL;
+ }
 }
 bool nebula_heap_free(void*p){if(!ready||!p)return false;block_t*b=first;while(b&&(void*)(b+1)!=p){if(!valid(b)||b->magic!=MAGIC)return false;b=b->next;}if(!b||!valid(b)||b->magic!=MAGIC||b->free)return false;b->free=1;merge(b);if(b->prev&&b->prev->free&&contiguous(b->prev,b)){b=b->prev;merge(b);}return true;}
 size_t nebula_heap_free_bytes(void){size_t n=0;if(!ready)return 0;for(block_t*b=first;b;b=b->next){if(!valid(b)||b->magic!=MAGIC)return 0;if(b->free)n+=b->size;}return n;}
