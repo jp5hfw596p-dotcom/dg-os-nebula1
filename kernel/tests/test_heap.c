@@ -12,7 +12,9 @@ int main(void){
  size_t initial=nebula_heap_free_bytes();assert(initial>8000U);assert(!nebula_heap_alloc(0U));
  uint8_t*a=nebula_heap_alloc(33U),*b=nebula_heap_alloc(128U),*c=nebula_heap_alloc(257U);assert(a&&b&&c);
  assert(!((uintptr_t)a&15U)&&!((uintptr_t)b&15U)&&!((uintptr_t)c&15U));
- for(size_t i=0;i<33U;i++)a[i]=(uint8_t)i;for(size_t i=0;i<128U;i++)b[i]=(uint8_t)(i^0x5AU);for(size_t i=0;i<257U;i++)c[i]=(uint8_t)(i+3U);
+ for (size_t i = 0U; i < 33U; ++i) a[i] = (uint8_t)i;
+ for (size_t i = 0U; i < 128U; ++i) b[i] = (uint8_t)(i ^ 0x5AU);
+ for (size_t i = 0U; i < 257U; ++i) c[i] = (uint8_t)(i + 3U);
  assert(nebula_heap_used_bytes()>=432U&&nebula_heap_free_blocks()==1U);
  assert(nebula_heap_free(b)&&!nebula_heap_free(b)&&!nebula_heap_free(arena));assert(nebula_heap_free(a)&&nebula_heap_free(c));
  assert(nebula_heap_free_blocks()==1U&&nebula_heap_used_bytes()==0U&&nebula_heap_free_bytes()==initial);
