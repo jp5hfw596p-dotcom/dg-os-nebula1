@@ -50,7 +50,7 @@ host-test: | $(BUILD)
 	$(BUILD)/test-keyboard
 
 test: host-test iso
-	@rm -f $(BUILD)/serial.log; status=0; { sleep 1; printf 'sendkey a\\n'; sleep 1; printf 'quit\\n'; } | timeout 15s qemu-system-x86_64 \
+	@rm -f $(BUILD)/serial.log; status=0; { sleep 1; printf 'sendkey a\n'; sleep 1; printf 'quit\n'; } | timeout 15s qemu-system-x86_64 \
 		-machine q35 -m 256M -cdrom $(BUILD)/nebula-kernel.iso \
 		-boot d -display none -monitor stdio -serial file:$(BUILD)/serial.log \
 		-no-reboot -no-shutdown || status=$?; \
