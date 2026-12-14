@@ -42,8 +42,6 @@ $(BUILD)/interrupts-c.o: kernel/interrupts.c kernel/interrupts.h | $(BUILD)
 $(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/interrupts-c.o linker.ld
 	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/pmm.o $(BUILD)/interrupts-c.o
 	grub-file --is-x86-multiboot2 $@
-	@nm -n $@ | grep -E "nebula_pmm_init|nebula_pmm_debug_stage|kernel_main"
-	@objdump -d $@ | sed -n '/<nebula_pmm_init>/,+55p'
 
 iso: $(BUILD)/kernel.elf
 	mkdir -p $(BUILD)/iso/boot/grub
