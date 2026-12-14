@@ -69,6 +69,7 @@ static void idt_set_gate(uint8_t vector, uintptr_t handler) {
 }
 
 static void idt_init(void) {
+    debug_serial("IDT: clear begin\n");
     for (uint32_t i = 0U; i < 256U; ++i) {
         idt[i].offset_low = 0U;
         idt[i].selector = 0U;
@@ -79,11 +80,14 @@ static void idt_init(void) {
         idt[i].reserved = 0U;
     }
 
+    debug_serial("IDT: clear complete\n");
     for (uint32_t i = 0U; i < 32U; ++i) {
         idt_set_gate((uint8_t)i, (uintptr_t)exception_stub_table[i]);
     }
+    debug_serial("IDT: exceptions complete\n");
     idt_set_gate(32U, (uintptr_t)irq0_stub);
     idt_set_gate(33U, (uintptr_t)irq1_stub);
+    debug_serial("IDT: IRQ gates complete\n");
 
     const idt_pointer_t pointer = {
         (uint16_t)(sizeof(idt) - 1U),
