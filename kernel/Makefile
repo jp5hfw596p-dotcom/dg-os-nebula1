@@ -50,11 +50,11 @@ test: host-test iso
 		-boot d -display none -monitor none -serial file:$(BUILD)/serial.log \
 		-no-reboot -no-shutdown || status=$$?; \
 		if [ "$$status" -ne 124 ] && [ "$$status" -ne 0 ]; then exit "$$status"; fi; \
-		for marker in NEBULA_IDT_OK NEBULA_TIMER_OK NEBULA_KEYBOARD_IRQ_READY NEBULA_MEMORY_MAP_OK NEBULA_KERNEL_OK; do \
+		for marker in NEBULA_EXCEPTIONS_READY NEBULA_IDT_OK NEBULA_TIMER_OK NEBULA_KEYBOARD_IRQ_READY NEBULA_MEMORY_MAP_OK NEBULA_KERNEL_OK; do \
 			grep -q "$$marker" $(BUILD)/serial.log || \
 			{ cat $(BUILD)/serial.log; echo "Required marker missing: $$marker"; exit 1; }; \
 		done; \
-		echo 'QEMU boot, IDT, timer and keyboard-init tests passed.'
+		echo 'QEMU boot, exception IDT, timer and keyboard-init tests passed.'
 
 clean:
 	rm -rf $(BUILD)
