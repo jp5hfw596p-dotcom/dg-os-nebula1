@@ -16,7 +16,12 @@ USERS_CONF=/etc/calamares/modules/users.conf
 test -s "$USERS_CONF"
 grep -Fqx 'setRootPassword: false' "$USERS_CONF"
 grep -Fqx 'doAutologin: true' "$USERS_CONF"
-grep -Eq '^[[:space:]]+minLength:[[:space:]]*-1
+grep -Eq '^[[:space:]]+minLength:[[:space:]]*-1$' "$USERS_CONF"
+grep -Eq '^[[:space:]]+maxLength:[[:space:]]*-1$' "$USERS_CONF"
+grep -Fqx 'allowWeakPasswords: true' "$USERS_CONF"
+grep -Fqx 'allowWeakPasswordsDefault: true' "$USERS_CONF"
+grep -Eq '^[[:space:]]+-[[:space:]]+minlen=0$' "$USERS_CONF"
+grep -Eq '^[[:space:]]+-[[:space:]]+minclass=0$' "$USERS_CONF"
 test -s /etc/calamares/settings.conf
 test -x /usr/bin/calamares
 test -x /usr/bin/calamares-install-debian
