@@ -34,6 +34,7 @@ static volatile uint8_t last_scancode;
 
 extern void irq0_stub(void);
 extern void irq1_stub(void);
+extern void (*exception_stub_table[32])(void);
 
 static inline void outb(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
@@ -71,6 +72,9 @@ static void idt_init(void) {
         idt[i].reserved = 0U;
     }
 
+    for (uint32_t i = 0U; i < 32U; ++i) {
+        idt_set_gate((uint8_t)i, (uintptr_t)exception_stub_table[i]);
+    }
     idt_set_gate(32U, (uintptr_t)irq0_stub);
     idt_set_gate(33U, (uintptr_t)irq1_stub);
 
