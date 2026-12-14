@@ -44,16 +44,34 @@ static void serial_write_u64(uint64_t value) {
     }
     while (count != 0U) serial_putc(digits[--count]);
 }
+static void serial_write_hex64(uint64_t value) {
+    static const char hex[] = "0123456789ABCDEF";
+    serial_write("0x");
+    for (int shift = 60; shift >= 0; shift -= 4) {
+        serial_putc(hex[(value >> (uint32_t)shift) & 0x0FU]);
+    }
+}
 __attribute__((noreturn))
 static void halt_forever(void) {
     for (;;) __asm__ volatile ("cli; hlt");
+}
+
+/* Called by the assembly exception stubs. Never return from a CPU fault. */
+__attribute__((noreturn))
+void exception_handler(uint64_t vector, uint64_t error_code) {
+    serial_write("\nNEBULA CPU EXCEPTION vector=");
+    serial_write_u64(vector);
+    serial_write(" error=");
+    serial_write_hex64(error_code);
+    serial_write("\nSystem halted for diagnostics.\n");
+    halt_forever();
 }
 
 __attribute__((noreturn))
 void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_init();
     serial_write("\nDG OS NEBULA - ORIGINAL KERNEL\n");
-    serial_write("NEBULA Kernel v0.4 | x86_64 long mode\n");
+    serial_write("NEBULA Kernel v0.5 | x86_64 long mode\n");
 
     if (boot_magic != MB2_BOOT_MAGIC) {
         serial_write("ERROR: invalid Multiboot2 boot signature\n");
@@ -91,6 +109,8 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_write("Memory map validation: OK\n");
 
     nebula_interrupts_init();
+    serial_write("CPU exception handlers: vectors 0-31 installed\n");
+    serial_write("NEBULA_EXCEPTIONS_READY\n");
     serial_write("Interrupt descriptor table: loaded (IRQ0, IRQ1)\n");
     serial_write("NEBULA_IDT_OK\n");
 
