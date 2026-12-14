@@ -8,10 +8,16 @@ plugin=org.kde.panel
 wallpaperplugin=org.kde.image
 
 [Containments][1][General]
-AppletOrder=2;3;4;5
+AppletOrder=2;6;3;7;4;5
+alignment=2
+length=68
+maximumLength=68
+minimumLength=68
+offset=0
 panelLengthMode=1
 panelSize=52
 panelThickness=52
+floating=1
 panelOpacity=2
 
 [Containments][1][Applets][2]
@@ -20,6 +26,7 @@ plugin=org.kde.plasma.kickoff
 
 [Containments][1][Applets][2][Configuration][General]
 icon=dg-os-nebula
+favoritesPortedToKAstats=true
 
 [Containments][1][Applets][3]
 immutability=1
@@ -40,6 +47,20 @@ plugin=org.kde.plasma.digitalclock
 dateFormat=long
 showDate=true
 use24hFormat=true
+
+[Containments][1][Applets][6]
+immutability=1
+plugin=org.kde.plasma.panelspacer
+
+[Containments][1][Applets][6][Configuration][General]
+expanding=true
+
+[Containments][1][Applets][7]
+immutability=1
+plugin=org.kde.plasma.panelspacer
+
+[Containments][1][Applets][7][Configuration][General]
+expanding=true
 
 [Containments][2]
 activityId=

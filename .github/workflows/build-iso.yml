@@ -116,6 +116,27 @@ jobs:
           fi
           cat build.log
 
+      - name: Apply final DG OS NEBULA boot menu branding
+        run: |
+          set -eu
+          for DIR in binary/isolinux binary/boot/grub; do
+            if [ -d "$DIR" ]; then
+              find "$DIR" -type f \\( -name '*.cfg' -o -name '*.txt' -o -name '*.conf' \\) -exec sed -i \\
+                -e 's/Debian GNU\\/Linux 13 (trixie) amd64/DG OS NEBULA/g' \\
+                -e 's/Debian GNU\\/Linux 13 (trixie)/DG OS NEBULA/g' \\
+                -e 's/Debian GNU\\/Linux 13/DG OS NEBULA/g' \\
+                -e 's/Debian GNU\\/Linux Live/DG OS NEBULA Live/g' \\
+                -e 's/Debian GNU\\/Linux/DG OS NEBULA/g' \\
+                -e 's/Debian Live/NEBULA Live/g' \\
+                -e 's/Debian/NEBULA/g' {} +
+            fi
+          done
+          if grep -R -n 'Debian GNU/Linux 13' binary/isolinux binary/boot/grub 2>/dev/null; then
+            echo "Debian branding remains in generated boot menus"
+            exit 1
+          fi
+          echo "Generated BIOS/UEFI boot menus use DG OS NEBULA branding."
+
       - name: Verify BIOS and UEFI boot entries
         run: |
           set -eu

@@ -81,6 +81,8 @@ grep -Fq 'launchers=applications:firefox-esr.desktop' "$SKEL_PLASMA"
 grep -Fq '[PlasmaViews][Panel 1][Horizontal1280]' "$SKEL_VIEWS"
 grep -Fq 'floating=1' "$SKEL_VIEWS"
 grep -Fq 'alignment=2' "$SKEL_VIEWS"
+grep -Fq 'maximumLength=68' "$SKEL_PLASMA"
+grep -Fq 'expanding=true' "$SKEL_PLASMA"
 # Install the branded Plasma desktop layout for the first live-user session.
 SKEL_DESKTOP=/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
 test -s "$SKEL_DESKTOP"
