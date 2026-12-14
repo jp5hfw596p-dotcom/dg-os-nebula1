@@ -8,7 +8,7 @@ CHOICE="$(/usr/bin/kdialog --title "DG OS NEBULA" --menu "Vyber vzhľad pracovne
   light "NEBULA Light")" || exit 0
 
 case "$CHOICE" in
-  original) SCHEME="NEBULA-Original"; WALLPAPER="nebula-original.svg" ;;
+  original) SCHEME="NEBULA-Original"; WALLPAPER="dg-os-nebula.svg" ;;
   dark)     SCHEME="NEBULA-Dark";     WALLPAPER="nebula-dark.svg" ;;
   purple)   SCHEME="NEBULA-Purple";   WALLPAPER="nebula-purple.svg" ;;
   light)    SCHEME="NEBULA-Light";    WALLPAPER="nebula-light.svg" ;;

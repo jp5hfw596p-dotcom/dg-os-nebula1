@@ -70,7 +70,7 @@ Rectangle {
         Image {
             id: emblem
             anchors.fill: parent
-            source: "file:///usr/share/icons/hicolor/512x512/apps/dg-os-nebula.png"
+            source: "file:///usr/share/icons/hicolor/scalable/apps/dg-os-nebula.svg"
             fillMode: Image.PreserveAspectFit
             smooth: true
             opacity: 1.0

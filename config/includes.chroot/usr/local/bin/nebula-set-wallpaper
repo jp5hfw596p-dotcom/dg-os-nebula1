@@ -1,10 +1,10 @@
 #!/bin/sh
 set -eu
 
-WALLPAPER=/usr/share/backgrounds/dg-os-nebula-wallpaper.jpg
+WALLPAPER=/usr/share/backgrounds/dg-os-nebula.svg
 test -s "$WALLPAPER"
 
-# Apply the original NEBULA photograph and color scheme after Plasma is ready.
+# Apply the centered DG/N emblem wallpaper and color scheme after Plasma is ready.
 for attempt in $(seq 1 30); do
   if pgrep -u "$(id -u)" -x plasmashell >/dev/null 2>&1; then
     /usr/bin/plasma-apply-colorscheme NEBULA-Original
