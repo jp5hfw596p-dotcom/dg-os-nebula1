@@ -13,7 +13,6 @@ typedef struct __attribute__((packed)) { uint64_t base_addr, length; uint32_t ty
 static uint8_t used_bitmap[BITMAP_BYTES], reserved_bitmap[BITMAP_BYTES];
 static uint64_t free_frames, total_frames;
 static bool initialized;
-volatile uint32_t nebula_pmm_debug_stage;
 static bool bit_is_set(const uint8_t *map, uint64_t frame) {
     return (map[frame >> 3U] & (uint8_t)(1U << (frame & 7U))) != 0U;
 }
@@ -48,14 +47,11 @@ static bool mark_usable_range(uint64_t start, uint64_t length) {
 bool nebula_pmm_init(const void *mb2_info, size_t buffer_size,
                      uint64_t kernel_start, uint64_t kernel_end,
                      uint64_t boot_info_start, uint64_t boot_info_end) {
-    nebula_pmm_debug_stage = 1U;
     initialized = false; free_frames = total_frames = 0U;
     for (uint64_t i = 0; i < BITMAP_BYTES; ++i) used_bitmap[i] = reserved_bitmap[i] = 0xFFU;
-    nebula_pmm_debug_stage = 2U;
     if (!mb2_info || buffer_size < 16U || kernel_end < kernel_start || boot_info_end < boot_info_start) return false;
     const mb2_info_header_t *info = (const mb2_info_header_t *)mb2_info;
     if (info->total_size < 16U || (size_t)info->total_size > buffer_size) return false;
-    nebula_pmm_debug_stage = 3U;
     const uint8_t *base = (const uint8_t *)mb2_info;
     uint32_t offset = 8U; bool found_mmap = false, found_end = false;
     while (offset <= info->total_size - 8U) {
@@ -75,18 +71,15 @@ bool nebula_pmm_init(const void *mb2_info, size_t buffer_size,
                 if (e->type == 1U && !mark_usable_range(e->base_addr, e->length)) return false;
             }
             found_mmap = true;
-            nebula_pmm_debug_stage = 4U;
         }
         const uint64_t next = ((uint64_t)offset + tag->size + 7U) & ~UINT64_C(7);
         if (next <= offset || next > info->total_size) return false;
         offset = (uint32_t)next;
     }
-    nebula_pmm_debug_stage = 5U;
     if (!found_mmap || !found_end || !total_frames) return false;
     reserve_range(0U, RESERVED_LOW_MEMORY);
     reserve_range(kernel_start, kernel_end);
     reserve_range(boot_info_start, boot_info_end);
-    nebula_pmm_debug_stage = 6U;
     initialized = true;
     nebula_pmm_debug_stage = 7U; return true;
 }
