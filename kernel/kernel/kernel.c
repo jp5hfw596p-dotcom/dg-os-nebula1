@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include "memory_map.h"
 #include "interrupts.h"
+#include "console.h"
 
 #define COM1 0x3F8U
 #define IDENTITY_MAP_LIMIT (1ULL << 30)
@@ -30,6 +31,7 @@ static void serial_putc(char c) {
 }
 static void serial_write(const char *text) {
     while (*text != '\0') {
+        nebula_console_write_char(*text);
         if (*text == '\n') serial_putc('\r');
         serial_putc(*text++);
     }
@@ -87,6 +89,8 @@ void exception_handler(uint64_t vector, uint64_t error_code, uint64_t *frame) {
 __attribute__((noreturn))
 void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     serial_init();
+    nebula_console_init();
+    serial_write("NEBULA_CONSOLE_OK\n");
     serial_write("\nDG OS NEBULA - ORIGINAL KERNEL\n");
     serial_write("NEBULA Kernel v0.5 | x86_64 long mode\n");
 

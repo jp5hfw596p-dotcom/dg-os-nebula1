@@ -30,11 +30,14 @@ $(BUILD)/memory_map.o: kernel/memory_map.c kernel/memory_map.h | $(BUILD)
 $(BUILD)/keyboard.o: kernel/keyboard.c kernel/interrupts.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+$(BUILD)/console.o: kernel/console.c kernel/console.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
 $(BUILD)/interrupts-c.o: kernel/interrupts.c kernel/interrupts.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/interrupts-c.o linker.ld
-	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/interrupts-c.o
+$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/interrupts-c.o linker.ld
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/entry.o $(BUILD)/interrupts.o $(BUILD)/kernel.o $(BUILD)/memory_map.o $(BUILD)/keyboard.o $(BUILD)/console.o $(BUILD)/interrupts-c.o
 	grub-file --is-x86-multiboot2 $@
 
 iso: $(BUILD)/kernel.elf
@@ -47,6 +50,8 @@ host-test: | $(BUILD)
 	$(CC) $(HOST_CFLAGS) kernel/memory_map.c tests/test_memory_map.c -o $(BUILD)/test-memory-map
 	$(BUILD)/test-memory-map
 	$(CC) $(HOST_CFLAGS) kernel/keyboard.c tests/test_keyboard.c -o $(BUILD)/test-keyboard
+	$(CC) $(HOST_CFLAGS) kernel/console.c tests/test_console.c -o $(BUILD)/test-console
+	$(BUILD)/test-console
 	$(BUILD)/test-keyboard
 
 test: host-test iso
@@ -54,6 +59,7 @@ test: host-test iso
 		-machine q35 -m 256M -cdrom $(BUILD)/nebula-kernel.iso \
 		-boot d -display none -monitor stdio -serial file:$(BUILD)/serial.log \
 		-no-reboot -no-shutdown || true; \
+		grep -q NEBULA_CONSOLE_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing console marker'; exit 1; }; \\
 		grep -q NEBULA_EXCEPTIONS_READY $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing exception marker'; exit 1; }; \
 		grep -q NEBULA_IDT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing IDT marker'; exit 1; }; \
 		grep -q NEBULA_EXCEPTION_INT3_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing INT3 marker'; exit 1; }; \
