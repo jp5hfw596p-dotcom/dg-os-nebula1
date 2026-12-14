@@ -30,7 +30,6 @@ typedef struct __attribute__((packed)) {
 static idt_entry_t idt[256] __attribute__((aligned(16)));
 static volatile uint64_t timer_ticks;
 static volatile uint64_t keyboard_irqs;
-static volatile uint8_t last_scancode;
 
 extern void irq0_stub(void);
 extern void irq1_stub(void);
@@ -161,7 +160,10 @@ bool nebula_keyboard_init(void) {
         if (!wait_output_buffer_full()) return false;
 
         const uint8_t response = inb(KBD_DATA);
-        if (response == 0xFAU) return true; /* ACK */
+        if (response == 0xFAU) {
+            nebula_keyboard_decoder_init();
+            return true; /* ACK */
+        }
         if (response != 0xFEU) return false; /* Only RESEND is retryable. */
     }
     return false;
@@ -190,8 +192,8 @@ void irq0_handler(void) {
 }
 
 void irq1_handler(void) {
-    last_scancode = inb(KBD_DATA);
-    (void)last_scancode;
+    const uint8_t scancode = inb(KBD_DATA);
+    nebula_keyboard_process_scancode(scancode);
     ++keyboard_irqs;
     outb(PIC1_COMMAND, 0x20U);
 }
