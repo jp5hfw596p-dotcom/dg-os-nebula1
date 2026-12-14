@@ -59,7 +59,7 @@ test: host-test iso
 		-machine q35 -m 256M -cdrom $(BUILD)/nebula-kernel.iso \
 		-boot d -display none -monitor stdio -serial file:$(BUILD)/serial.log \
 		-no-reboot -no-shutdown || true; \
-		grep -q NEBULA_CONSOLE_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing console marker'; exit 1; }; \\
+		grep -q NEBULA_CONSOLE_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing console marker'; exit 1; }; \
 		grep -q NEBULA_EXCEPTIONS_READY $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing exception marker'; exit 1; }; \
 		grep -q NEBULA_IDT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing IDT marker'; exit 1; }; \
 		grep -q NEBULA_EXCEPTION_INT3_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing INT3 marker'; exit 1; }; \

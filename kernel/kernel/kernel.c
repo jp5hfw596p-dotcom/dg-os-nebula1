@@ -25,13 +25,13 @@ static void serial_init(void) {
     outb(COM1 + 4U, 0x0BU);
 }
 static void serial_putc(char c) {
+    nebula_console_write_char(c);
     while ((inb(COM1 + 5U) & 0x20U) == 0U)
         __asm__ volatile ("pause");
     outb(COM1, (uint8_t)c);
 }
 static void serial_write(const char *text) {
     while (*text != '\0') {
-        nebula_console_write_char(*text);
         if (*text == '\n') serial_putc('\r');
         serial_putc(*text++);
     }

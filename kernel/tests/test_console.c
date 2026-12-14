@@ -21,15 +21,16 @@ int main(void) {
     nebula_console_write_char('\b');
     assert(cell_char(1U, 1U) == ' ');
     nebula_console_write_char('\t');
-    assert(cell_char(1U, 4U) == ' ');
+    nebula_console_write_char('Q');
+    assert(cell_char(1U, 4U) == 'Q');
     nebula_console_clear();
     for (uint32_t row = 0U; row < HEIGHT + 1U; ++row) {
         nebula_console_write_char((char)('A' + row));
         for (uint32_t column = 1U; column < WIDTH; ++column)
             nebula_console_write_char('x');
-        nebula_console_write_char('\n');
     }
     assert(cell_char(0U, 0U) == 'B');
+    assert(cell_char(HEIGHT - 1U, 0U) == 'Z');
     puts("VGA text console unit tests passed.");
     return 0;
 }
