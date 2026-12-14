@@ -91,7 +91,7 @@ static void shell_execute(const char *command,
         nebula_console_clear();
         serial_write("NEBULA_SHELL_CLEAR_OK\n");
     } else if (shell_equals(command, "version")) {
-        serial_write("DG OS NEBULA Kernel v0.10 | x86_64\n");
+        serial_write("DG OS NEBULA Kernel v0.11 | x86_64\n");
         serial_write("NEBULA_SHELL_VERSION_OK\n");
     } else if (shell_equals(command, "meminfo")) {
         serial_write("Usable memory entries: ");
@@ -195,7 +195,7 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     nebula_console_init();
     serial_write("NEBULA_CONSOLE_OK\n");
     serial_write("\nDG OS NEBULA - ORIGINAL KERNEL\n");
-    serial_write("NEBULA Kernel v0.9 | x86_64 long mode\n");
+    serial_write("NEBULA Kernel v0.11 | x86_64 long mode\n");
 
     if (boot_magic != MB2_BOOT_MAGIC) {
         serial_write("ERROR: invalid Multiboot2 boot signature\n");
@@ -266,23 +266,23 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     size_t initial_heap_region_size = 0U;
     void *initial_heap_region = heap_page_provider((size_t)NEBULA_PMM_PAGE_SIZE, &initial_heap_region_size);
     if (initial_heap_region == NULL || !nebula_heap_init(initial_heap_region, initial_heap_region_size)) {
-        serial_write("ERROR: PMM-backed kernel heap initialization failed\\n");
+        serial_write("ERROR: PMM-backed kernel heap initialization failed\n");
         halt_forever();
     }
     nebula_heap_set_page_provider(heap_page_provider);
     serial_write("PMM-backed kernel heap initialized; free bytes=");
     serial_write_u64(nebula_heap_free_bytes());
-    serial_write("\\nNEBULA_HEAP_INIT_OK\\n");
+    serial_write("\nNEBULA_HEAP_INIT_OK\n");
     void *growth_test = nebula_heap_alloc(6000U);
-    if (growth_test == NULL) { serial_write("ERROR: heap growth failed\\n"); halt_forever(); }
+    if (growth_test == NULL) { serial_write("ERROR: heap growth failed\n"); halt_forever(); }
     ((volatile uint8_t *)growth_test)[0] = 0xA5U;
     ((volatile uint8_t *)growth_test)[5999U] = 0x5AU;
     if (((volatile uint8_t *)growth_test)[0] != 0xA5U ||
         ((volatile uint8_t *)growth_test)[5999U] != 0x5AU || !nebula_heap_free(growth_test)) {
-        serial_write("ERROR: heap growth verification failed\\n"); halt_forever();
+        serial_write("ERROR: heap growth verification failed\n"); halt_forever();
     }
-    serial_write("Heap expanded with contiguous PMM frames; write/free test passed\\n");
-    serial_write("NEBULA_HEAP_GROWTH_OK\\n");
+    serial_write("Heap expanded with contiguous PMM frames; write/free test passed\n");
+    serial_write("NEBULA_HEAP_GROWTH_OK\n");
 
     serial_write("Boot protocol: Multiboot2 OK\n");
     serial_write("CPU mode: 64-bit long mode OK\n");
