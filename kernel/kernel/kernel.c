@@ -58,6 +58,71 @@ static void halt_forever(void) {
     for (;;) __asm__ volatile ("cli; hlt");
 }
 
+
+static bool shell_equals(const char *left, const char *right) {
+    while (*left != '\0' && *right != '\0') {
+        if (*left++ != *right++) return false;
+    }
+    return *left == *right;
+}
+
+static void shell_execute(const char *command,
+                          const nebula_memory_map_stats_t *stats) {
+    if (shell_equals(command, "help")) {
+        serial_write("Commands: help clear version meminfo\n");
+        serial_write("NEBULA_SHELL_HELP_OK\n");
+    } else if (shell_equals(command, "clear")) {
+        nebula_console_clear();
+        serial_write("NEBULA_SHELL_CLEAR_OK\n");
+    } else if (shell_equals(command, "version")) {
+        serial_write("DG OS NEBULA Kernel v0.7 | x86_64\n");
+        serial_write("NEBULA_SHELL_VERSION_OK\n");
+    } else if (shell_equals(command, "meminfo")) {
+        serial_write("Usable memory entries: ");
+        serial_write_u64(stats->usable_entries);
+        serial_write("\nUsable memory bytes: ");
+        serial_write_u64(stats->usable_bytes);
+        serial_write("\nNEBULA_SHELL_MEMINFO_OK\n");
+    } else if (command[0] != '\0') {
+        serial_write("Unknown command: ");
+        serial_write(command);
+        serial_write("\n");
+    }
+}
+
+__attribute__((noreturn))
+static void shell_run(const nebula_memory_map_stats_t *stats) {
+    char line[64];
+    uint32_t length = 0U;
+    serial_write("\nNEBULA interactive shell ready\n");
+    serial_write("Type help for commands.\n");
+    serial_write("nebula> ");
+    for (;;) {
+        const char value = nebula_keyboard_read_char();
+        if (value == '\0') {
+            __asm__ volatile ("hlt");
+            continue;
+        }
+        if (value == '\n' || value == '\r') {
+            serial_write("\n");
+            line[length] = '\0';
+            shell_execute(line, stats);
+            length = 0U;
+            serial_write("nebula> ");
+        } else if (value == '\b') {
+            if (length > 0U) {
+                --length;
+                serial_putc('\b');
+            }
+        } else if (value >= 0x20 && value <= 0x7E) {
+            if (length + 1U < (uint32_t)sizeof(line)) {
+                line[length++] = value;
+                serial_putc(value);
+            }
+        }
+    }
+}
+
 extern void exception_gp_test(void);
 
 /* Return only from the deliberately triggered INT3 and #GP tests. */
@@ -83,7 +148,7 @@ void exception_handler(uint64_t vector, uint64_t error_code, uint64_t *frame) {
     }
 
     serial_write("Unexpected CPU exception; system halted.\n");
-    halt_forever();
+    shell_run(&stats);
 }
 
 __attribute__((noreturn))
