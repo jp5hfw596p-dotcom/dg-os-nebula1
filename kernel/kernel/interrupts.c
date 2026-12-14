@@ -46,6 +46,13 @@ static inline uint8_t inb(uint16_t port) {
     return value;
 }
 
+static void debug_serial(const char *text) {
+    for (uint32_t i = 0U; text[i] != '\0'; ++i) {
+        while ((inb(0x3FDU) & 0x20U) == 0U) __asm__ volatile ("pause");
+        outb(0x3F8U, (uint8_t)text[i]);
+    }
+}
+
 static void io_wait(void) {
     outb(0x80U, 0U);
 }
@@ -82,7 +89,9 @@ static void idt_init(void) {
         (uint16_t)(sizeof(idt) - 1U),
         (uint64_t)(uintptr_t)idt
     };
+    debug_serial("IDT: gates populated\n");
     __asm__ volatile ("lidt %0" : : "m"(pointer));
+    debug_serial("IDT: lidt completed\n");
 }
 
 static void pic_remap(void) {
@@ -151,7 +160,9 @@ bool nebula_keyboard_init(void) {
 
 void nebula_interrupts_init(void) {
     __asm__ volatile ("cli");
+    debug_serial("IRQ: entering IDT init\n");
     idt_init();
+    debug_serial("IRQ: IDT init returned\n");
     pic_remap();
     pit_init();
 }
