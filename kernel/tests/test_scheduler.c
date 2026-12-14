@@ -26,7 +26,7 @@ int main(void) {
     uint64_t second_saved[18] = {0U};
     assert(nebula_scheduler_schedule(second_saved) == idle_context);
     uint64_t idle_saved_again[18] = {0U};
-    assert(nebula_scheduler_schedule(idle_saved_again) == first);
+    assert(nebula_scheduler_schedule(idle_saved_again) == first_saved);
     puts("Round-robin scheduler context unit tests passed.");
     return 0;
 }
