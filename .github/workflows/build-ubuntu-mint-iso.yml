@@ -448,7 +448,21 @@ jobs:
           # Inspect the actual installed squashfs payload, not just package-list declarations.
           SQUASHFS=/tmp/nebula-iso/casper/filesystem.squashfs
           echo "Listing installed NEBULA/Mint installer payload paths:"
-          sudo unsquashfs -ll "$SQUASHFS" | grep -E 'adjust-grub-title|(^|/)live-installer
+          sudo unsquashfs -ll "$SQUASHFS" | grep -E 'adjust-grub-title|(^|/)live-installer$' || true
+          for REQUIRED in \
+            usr/share/ubuntu-system-adjustments/systemd/adjust-grub-title \
+            usr/bin/live-installer; do
+            echo "Verifying squashfs path: $REQUIRED"
+            if ! sudo unsquashfs -cat "$SQUASHFS" "$REQUIRED" >/dev/null; then
+              echo "::error::Required installed file missing or unreadable in squashfs: $REQUIRED"
+              sudo unsquashfs -ll "$SQUASHFS" | grep -F "$(basename "$REQUIRED")" || true
+              exit 1
+            fi
+          done
+          echo "Verifying ISO boot catalog and hybrid partition metadata:"
+          xorriso -indev NEBULA-Ubuntu-24.04-amd64.iso -report_el_torito as_mkisofs
+          xorriso -indev NEBULA-Ubuntu-24.04-amd64.iso -report_system_area plain
+          echo "Ubuntu Casper ISO structure, Mint installer and offline UEFI payload verified."
 
       - name: QEMU BIOS boot smoke test (no physical disks attached)
         run: |
