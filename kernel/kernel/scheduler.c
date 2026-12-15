@@ -2,39 +2,59 @@
 #include "heap.h"
 #define NEBULA_KERNEL_CODE_SELECTOR 0x08U
 #define NEBULA_INITIAL_RFLAGS 0x202U
+
 typedef struct { uint64_t *context; void *stack; bool active; } scheduler_task_t;
-_Static_assert(sizeof(nebula_cpu_context_t) == 20U * sizeof(uint64_t), "interrupt context layout must match assembly SAVE_CONTEXT");
+
+_Static_assert(sizeof(nebula_cpu_context_t) == NEBULA_CPU_CONTEXT_WORDS * sizeof(uint64_t),
+               "scheduler context must match 15 GPRs plus the 3-word same-ring IRETQ frame");
+_Static_assert(offsetof(nebula_cpu_context_t, rip) == 15U * sizeof(uint64_t),
+               "IRETQ RIP must immediately follow the 15 saved GPRs");
+
 static scheduler_task_t tasks[NEBULA_SCHEDULER_MAX_TASKS + 1U];
 static size_t task_count;
 static size_t current_task;
 static bool initialized;
+
 bool nebula_scheduler_init(void) {
     for (size_t i = 0U; i <= NEBULA_SCHEDULER_MAX_TASKS; ++i) {
         tasks[i].context = NULL; tasks[i].stack = NULL; tasks[i].active = false;
     }
     task_count = 0U; current_task = 0U; initialized = true; return true;
 }
+
 bool nebula_scheduler_create(void (*entry)(void)) {
     if (!initialized || entry == NULL || task_count >= NEBULA_SCHEDULER_MAX_TASKS) return false;
     size_t slot = 1U;
     while (slot <= NEBULA_SCHEDULER_MAX_TASKS && tasks[slot].active) ++slot;
     if (slot > NEBULA_SCHEDULER_MAX_TASKS) return false;
+
     void *stack = nebula_heap_alloc(NEBULA_SCHEDULER_STACK_SIZE);
     if (stack == NULL) return false;
+
+    /* SysV x86-64 function entry requires RSP % 16 == 8. The return
+       address occupies the first stack word after IRETQ consumes 18 words. */
     uintptr_t top = ((uintptr_t)stack + NEBULA_SCHEDULER_STACK_SIZE) & ~(uintptr_t)0xFULL;
     uint64_t *return_slot = (uint64_t *)(top - sizeof(uint64_t));
     *return_slot = 0U;
-    nebula_cpu_context_t *context = (nebula_cpu_context_t *)(top - sizeof(uint64_t) - sizeof(nebula_cpu_context_t));
+    nebula_cpu_context_t *context =
+        (nebula_cpu_context_t *)((uintptr_t)return_slot - sizeof(nebula_cpu_context_t));
+
     context->r15 = 0U; context->r14 = 0U; context->r13 = 0U; context->r12 = 0U;
     context->r11 = 0U; context->r10 = 0U; context->r9 = 0U; context->r8 = 0U;
     context->rdi = 0U; context->rsi = 0U; context->rbp = 0U; context->rdx = 0U;
     context->rcx = 0U; context->rbx = 0U; context->rax = 0U;
     context->rip = (uint64_t)(uintptr_t)entry;
-    context->cs = NEBULA_KERNEL_CODE_SELECTOR; context->rflags = NEBULA_INITIAL_RFLAGS;
-    context->rsp = (uint64_t)(uintptr_t)return_slot; context->ss = 0x10U;
-    tasks[slot].context = (uint64_t *)context; tasks[slot].stack = stack; tasks[slot].active = true;
-    ++task_count; return true;
+    context->cs = NEBULA_KERNEL_CODE_SELECTOR;
+    context->rflags = NEBULA_INITIAL_RFLAGS;
+
+    /* Same-CPL IRETQ leaves RSP at context + 18, i.e. return_slot. */
+    tasks[slot].context = (uint64_t *)context;
+    tasks[slot].stack = stack;
+    tasks[slot].active = true;
+    ++task_count;
+    return true;
 }
+
 uint64_t *nebula_scheduler_schedule(uint64_t *saved_context) {
     if (!initialized || saved_context == NULL || task_count == 0U) return saved_context;
     tasks[current_task].context = saved_context;
@@ -47,4 +67,5 @@ uint64_t *nebula_scheduler_schedule(uint64_t *saved_context) {
     }
     return saved_context;
 }
+
 size_t nebula_scheduler_task_count(void) { return initialized ? task_count : 0U; }
