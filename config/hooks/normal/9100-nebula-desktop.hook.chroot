@@ -76,7 +76,7 @@ SKEL_PLASMA=/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
 SKEL_VIEWS=/etc/skel/.config/plasmashellrc
 test -s "$SKEL_PLASMA"
 test -s "$SKEL_VIEWS"
-grep -Fq 'AppletOrder=2;3;4;5' "$SKEL_PLASMA"
+grep -Fq 'AppletOrder=2;6;3;7;4;5' "$SKEL_PLASMA"
 grep -Fq 'launchers=applications:firefox-esr.desktop' "$SKEL_PLASMA"
 grep -Fq '[PlasmaViews][Panel 1][Horizontal1280]' "$SKEL_VIEWS"
 grep -Fq 'floating=1' "$SKEL_VIEWS"
