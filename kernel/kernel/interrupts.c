@@ -213,7 +213,7 @@ uint64_t *irq0_handler(uint64_t *saved_context) {
         debug_serial(" FLAGS=");
         debug_hex64(next_context[17]);
         debug_serial("\\n");
-        for (uint32_t i = 0U; i < 20U; ++i) {
+        for (uint32_t i = 0U; i < NEBULA_CPU_CONTEXT_WORDS; ++i) {
             debug_serial("SCHED frame[");
             debug_hex64(i);
             debug_serial("]=");
