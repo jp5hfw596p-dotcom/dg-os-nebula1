@@ -50,11 +50,13 @@ jobs:
 
       - name: Capture QEMU desktop screenshot
         run: |
-          rm -f kernel/build/nebula-screen.png
+          rm -f kernel/build/nebula-screen.ppm
           set -o pipefail
           {
-            sleep 8
-            printf 'screendump kernel/build/nebula-screen.png\n'
+            sleep 5.5
+            printf 'sendkey a\n'
+            sleep 2.5
+            printf 'screendump kernel/build/nebula-screen.ppm\n'
             sleep 1
             printf 'quit\n'
           } | timeout 15s xvfb-run -a qemu-system-x86_64 \
@@ -62,8 +64,10 @@ jobs:
               -boot d -display sdl -monitor stdio \
               -serial file:kernel/build/screenshot-serial.log \
               -no-reboot -no-shutdown
-          test -s kernel/build/nebula-screen.png
-          file kernel/build/nebula-screen.png
+          test -s kernel/build/nebula-screen.ppm
+          grep -q NEBULA_KEYBOARD_CHAR_OK kernel/build/screenshot-serial.log
+          grep -q NEBULA_KERNEL_OK kernel/build/screenshot-serial.log
+          file kernel/build/nebula-screen.ppm | grep -q 'Netpbm image data'
 
       - name: Upload kernel ISO, serial log and screenshot
         if: always()
@@ -73,7 +77,7 @@ jobs:
           path: |
             kernel/build/nebula-kernel.iso
             kernel/build/serial.log
-            kernel/build/nebula-screen.png
+            kernel/build/nebula-screen.ppm
             kernel/build/screenshot-serial.log
           if-no-files-found: error
           retention-days: 14
