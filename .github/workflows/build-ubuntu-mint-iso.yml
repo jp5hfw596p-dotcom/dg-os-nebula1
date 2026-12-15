@@ -453,7 +453,7 @@ jobs:
             usr/share/ubuntu-system-adjustments/systemd/adjust-grub-title \
             usr/bin/live-installer; do
             echo "Verifying squashfs path: $REQUIRED"
-            if ! sudo unsquashfs -cat "$SQUASHFS" "$REQUIRED" >/dev/null; then
+            if ! sudo unsquashfs -cat "$SQUASHFS" "./$REQUIRED" >/dev/null; then
               echo "::error::Required installed file missing or unreadable in squashfs: $REQUIRED"
               sudo unsquashfs -ll "$SQUASHFS" | grep -F "$(basename "$REQUIRED")" || true
               exit 1
