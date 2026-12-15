@@ -34,7 +34,7 @@ make
 make test
 ```
 
-The CI workflow builds a bootable ISO, runs host-side unit tests, and boots the kernel in QEMU. A successful compiler run alone is not considered a successful kernel test: CI must observe the paging, heap, IDT, timer, keyboard, scheduler-stress, memory-map and kernel markers on the serial console.
+The CI workflow builds a bootable ISO, runs host-side unit tests, boots the kernel in QEMU, and captures a virtual display screenshot using the QEMU SDL backend. A successful compiler run alone is not considered a successful kernel test: CI must observe the paging, heap, IDT, timer, keyboard, scheduler-stress, memory-map and kernel markers on the serial console.
 
 ## Scope and limitations
 
