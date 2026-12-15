@@ -7,11 +7,11 @@
 typedef struct { uint64_t *context; void *stack; bool active; } scheduler_task_t;
 
 _Static_assert(sizeof(nebula_cpu_context_t) == NEBULA_CPU_CONTEXT_WORDS * sizeof(uint64_t),
-               "scheduler context must match the complete x86-64 IRETQ frame");
+               "scheduler context must match the same-ring x86-64 IRETQ frame");
 _Static_assert(offsetof(nebula_cpu_context_t, rip) == 15U * sizeof(uint64_t),
                "IRETQ RIP must immediately follow the 15 saved GPRs");
-_Static_assert(offsetof(nebula_cpu_context_t, rsp) == 18U * sizeof(uint64_t),
-               "IRETQ RSP must follow RIP, CS and RFLAGS");
+_Static_assert(offsetof(nebula_cpu_context_t, rflags) == 17U * sizeof(uint64_t),
+               "IRETQ RFLAGS must be the final saved CPU-frame word");
 
 static scheduler_task_t tasks[NEBULA_SCHEDULER_MAX_TASKS + 1U];
 static size_t task_count;
@@ -34,7 +34,11 @@ bool nebula_scheduler_create(void (*entry)(void)) {
     void *stack = nebula_heap_alloc(NEBULA_SCHEDULER_STACK_SIZE);
     if (stack == NULL) return false;
 
-    /* Enter a SysV x86-64 function with RSP % 16 == 8. */
+    /*
+     * IRETQ pops 18 qwords and leaves RSP at the word immediately after the
+     * frame. Put the task's synthetic return address there. The stack top is
+     * 16-byte aligned, so the entry sees the SysV-required RSP % 16 == 8.
+     */
     uintptr_t top = ((uintptr_t)stack + NEBULA_SCHEDULER_STACK_SIZE) & ~(uintptr_t)0xFULL;
     uint64_t *return_slot = (uint64_t *)(top - sizeof(uint64_t));
     *return_slot = 0U;
@@ -48,8 +52,6 @@ bool nebula_scheduler_create(void (*entry)(void)) {
     context->rip = (uint64_t)(uintptr_t)entry;
     context->cs = NEBULA_KERNEL_CODE_SELECTOR;
     context->rflags = NEBULA_INITIAL_RFLAGS;
-    context->rsp = (uint64_t)(uintptr_t)return_slot;
-    context->ss = NEBULA_KERNEL_DATA_SELECTOR;
 
     tasks[slot].context = (uint64_t *)context;
     tasks[slot].stack = stack;
