@@ -7,11 +7,13 @@
 typedef struct { uint64_t *context; void *stack; bool active; } scheduler_task_t;
 
 _Static_assert(sizeof(nebula_cpu_context_t) == NEBULA_CPU_CONTEXT_WORDS * sizeof(uint64_t),
-               "scheduler context must match the same-ring x86-64 IRETQ frame");
+               "scheduler context must match the 64-bit x86 IRETQ frame");
 _Static_assert(offsetof(nebula_cpu_context_t, rip) == 15U * sizeof(uint64_t),
                "IRETQ RIP must immediately follow the 15 saved GPRs");
-_Static_assert(offsetof(nebula_cpu_context_t, rflags) == 17U * sizeof(uint64_t),
-               "IRETQ RFLAGS must be the final saved CPU-frame word");
+_Static_assert(offsetof(nebula_cpu_context_t, rsp) == 18U * sizeof(uint64_t),
+               "IRETQ RSP must be the nineteenth context word");
+_Static_assert(offsetof(nebula_cpu_context_t, ss) == 19U * sizeof(uint64_t),
+               "IRETQ SS must be the twentieth context word");
 
 static scheduler_task_t tasks[NEBULA_SCHEDULER_MAX_TASKS + 1U];
 static size_t task_count;
@@ -35,15 +37,14 @@ bool nebula_scheduler_create(void (*entry)(void)) {
     if (stack == NULL) return false;
 
     /*
-     * IRETQ pops 18 qwords and leaves RSP at the word immediately after the
-     * frame. Put the task's synthetic return address there. The stack top is
-     * 16-byte aligned, so the entry sees the SysV-required RSP % 16 == 8.
+     * IRETQ restores RSP and SS in 64-bit mode. Seed a SysV-compatible
+     * function-entry stack (RSP % 16 == 8) with a defensive return address.
      */
     uintptr_t top = ((uintptr_t)stack + NEBULA_SCHEDULER_STACK_SIZE) & ~(uintptr_t)0xFULL;
-    uint64_t *return_slot = (uint64_t *)(top - sizeof(uint64_t));
-    *return_slot = 0U;
+    uint64_t *initial_stack = (uint64_t *)(top - sizeof(uint64_t));
+    *initial_stack = 0U;
     nebula_cpu_context_t *context =
-        (nebula_cpu_context_t *)((uintptr_t)return_slot - sizeof(nebula_cpu_context_t));
+        (nebula_cpu_context_t *)((uintptr_t)initial_stack - sizeof(nebula_cpu_context_t));
 
     context->r15 = 0U; context->r14 = 0U; context->r13 = 0U; context->r12 = 0U;
     context->r11 = 0U; context->r10 = 0U; context->r9 = 0U; context->r8 = 0U;
@@ -52,6 +53,8 @@ bool nebula_scheduler_create(void (*entry)(void)) {
     context->rip = (uint64_t)(uintptr_t)entry;
     context->cs = NEBULA_KERNEL_CODE_SELECTOR;
     context->rflags = NEBULA_INITIAL_RFLAGS;
+    context->rsp = (uint64_t)(uintptr_t)initial_stack;
+    context->ss = NEBULA_KERNEL_DATA_SELECTOR;
 
     tasks[slot].context = (uint64_t *)context;
     tasks[slot].stack = stack;
