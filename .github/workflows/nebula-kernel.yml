@@ -65,10 +65,10 @@ jobs:
             printf '%s\n' 'screendump kernel/build/nebula-screen.ppm'
             sleep 1
             printf '%s\n' 'quit'
-          } | timeout 75s xvfb-run -a qemu-system-x86_64 \\
-              -machine q35 -m 256M -cdrom kernel/build/nebula-kernel.iso \\
-              -boot d -display sdl -monitor stdio \\
-              -serial file:kernel/build/screenshot-serial.log \\
+          } | timeout 75s xvfb-run -a qemu-system-x86_64 \
+              -machine q35 -m 256M -cdrom kernel/build/nebula-kernel.iso \
+              -boot d -display sdl -monitor stdio \
+              -serial file:kernel/build/screenshot-serial.log \
               -no-reboot -no-shutdown
           test -s kernel/build/nebula-screen.ppm
           grep -q NEBULA_KEYBOARD_CHAR_OK kernel/build/screenshot-serial.log
