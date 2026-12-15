@@ -7,15 +7,15 @@
 #define NEBULA_SCHEDULER_STACK_SIZE (16U * 1024U)
 
 /*
- * x86-64 interrupt return frame used by this kernel: 15 saved GPRs,
- * followed by RIP, CS, RFLAGS, RSP and SS. Keep this layout identical
- * to the stack frame consumed by IRETQ.
+ * A same-privilege-level x86-64 interrupt pushes only RIP, CS and RFLAGS.
+ * The assembly stub saves 15 GPRs before this CPU frame. IRETQ therefore
+ * consumes exactly 18 qwords; RSP resumes immediately after those words.
  */
-#define NEBULA_CPU_CONTEXT_WORDS 20U
+#define NEBULA_CPU_CONTEXT_WORDS 18U
 typedef struct {
     uint64_t r15, r14, r13, r12, r11, r10, r9, r8;
     uint64_t rdi, rsi, rbp, rdx, rcx, rbx, rax;
-    uint64_t rip, cs, rflags, rsp, ss;
+    uint64_t rip, cs, rflags;
 } nebula_cpu_context_t;
 
 bool nebula_scheduler_init(void);
