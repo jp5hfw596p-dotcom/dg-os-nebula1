@@ -8,6 +8,15 @@ static uint8_t arena[65536] __attribute__((aligned(16)));
 static void task_one(void) { for (;;) { } }
 static void task_two(void) { for (;;) { } }
 
+static void verify_initial_context(uint64_t *context, void (*entry)(void)) {
+    nebula_cpu_context_t *frame = (nebula_cpu_context_t *)context;
+    assert(frame->rip == (uint64_t)(uintptr_t)entry);
+    assert(frame->cs == 0x08U && frame->rflags == 0x202U);
+    assert(frame->ss == 0x10U);
+    assert((frame->rsp & 0xFU) == 8U);
+    assert(*(const uint64_t *)(uintptr_t)frame->rsp == 0U);
+}
+
 int main(void) {
     assert(nebula_heap_init(arena, sizeof(arena)));
     assert(nebula_scheduler_init());
@@ -19,22 +28,12 @@ int main(void) {
     uint64_t idle_context[NEBULA_CPU_CONTEXT_WORDS] = {0U};
     uint64_t *first = nebula_scheduler_schedule(idle_context);
     assert(first != NULL && first != idle_context);
-    nebula_cpu_context_t *first_frame = (nebula_cpu_context_t *)first;
-    assert(first_frame->rip == (uint64_t)(uintptr_t)task_one);
-    assert(first_frame->cs == 0x08U && first_frame->rflags == 0x202U);
-    uint64_t *first_initial_rsp = first + NEBULA_CPU_CONTEXT_WORDS;
-    assert(((uintptr_t)first_initial_rsp & 0xFU) == 8U);
-    assert(*first_initial_rsp == 0U);
+    verify_initial_context(first, task_one);
 
     uint64_t first_saved[NEBULA_CPU_CONTEXT_WORDS] = {0U};
     uint64_t *second = nebula_scheduler_schedule(first_saved);
     assert(second != NULL && second != first && second != idle_context);
-    nebula_cpu_context_t *second_frame = (nebula_cpu_context_t *)second;
-    assert(second_frame->rip == (uint64_t)(uintptr_t)task_two);
-    assert(second_frame->cs == 0x08U && second_frame->rflags == 0x202U);
-    uint64_t *second_initial_rsp = second + NEBULA_CPU_CONTEXT_WORDS;
-    assert(((uintptr_t)second_initial_rsp & 0xFU) == 8U);
-    assert(*second_initial_rsp == 0U);
+    verify_initial_context(second, task_two);
 
     uint64_t second_saved[NEBULA_CPU_CONTEXT_WORDS] = {0U};
     assert(nebula_scheduler_schedule(second_saved) == idle_context);
@@ -49,6 +48,6 @@ int main(void) {
         assert(selected != NULL);
     }
 
-    puts("Same-ring 18-word IRETQ frame and 10,000-decision host test passed.");
+    puts("64-bit 20-word IRETQ frame and 10,000-decision host test passed.");
     return 0;
 }
