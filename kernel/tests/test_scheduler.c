@@ -22,25 +22,27 @@ int main(void) {
     nebula_cpu_context_t *first_frame = (nebula_cpu_context_t *)first;
     assert(first_frame->rip == (uint64_t)(uintptr_t)task_one);
     assert(first_frame->cs == 0x08U && first_frame->rflags == 0x202U);
-    uint64_t *first_entry_rsp = first + NEBULA_CPU_CONTEXT_WORDS;
-    assert(((uintptr_t)first_entry_rsp & 0xFU) == 8U);
-    assert(*first_entry_rsp == 0U);
+    assert(first_frame->ss == 0x10U);
+    assert(first_frame->rsp != 0U);
+    assert((first_frame->rsp & 0xFU) == 8U);
+    assert(*(uint64_t *)(uintptr_t)first_frame->rsp == 0U);
 
     uint64_t first_saved[NEBULA_CPU_CONTEXT_WORDS] = {0U};
     uint64_t *second = nebula_scheduler_schedule(first_saved);
     assert(second != NULL && second != first && second != idle_context);
-    assert(((nebula_cpu_context_t *)second)->rip == (uint64_t)(uintptr_t)task_two);
-    uint64_t *second_entry_rsp = second + NEBULA_CPU_CONTEXT_WORDS;
-    assert(((uintptr_t)second_entry_rsp & 0xFU) == 8U);
-    assert(*second_entry_rsp == 0U);
+    nebula_cpu_context_t *second_frame = (nebula_cpu_context_t *)second;
+    assert(second_frame->rip == (uint64_t)(uintptr_t)task_two);
+    assert(second_frame->cs == 0x08U && second_frame->rflags == 0x202U);
+    assert(second_frame->ss == 0x10U);
+    assert((second_frame->rsp & 0xFU) == 8U);
+    assert(*(uint64_t *)(uintptr_t)second_frame->rsp == 0U);
 
     uint64_t second_saved[NEBULA_CPU_CONTEXT_WORDS] = {0U};
     assert(nebula_scheduler_schedule(second_saved) == idle_context);
     uint64_t idle_saved_again[NEBULA_CPU_CONTEXT_WORDS] = {0U};
     assert(nebula_scheduler_schedule(idle_saved_again) == first_saved);
 
-    /* Exercise 10,000 round-robin decisions and ensure every selected
-       context remains a valid non-null frame. */
+    /* Exercise 10,000 round-robin decisions; this is a host scheduler test. */
     uint64_t saved_a[NEBULA_CPU_CONTEXT_WORDS] = {0U};
     uint64_t saved_b[NEBULA_CPU_CONTEXT_WORDS] = {0U};
     for (uint32_t i = 0U; i < 10000U; ++i) {
@@ -48,6 +50,6 @@ int main(void) {
         assert(selected != NULL);
     }
 
-    puts("Round-robin scheduler context and 10,000-switch stress tests passed.");
+    puts("Round-robin scheduler context and 10,000-decision host test passed.");
     return 0;
 }
