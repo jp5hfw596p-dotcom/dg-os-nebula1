@@ -54,11 +54,11 @@ jobs:
           set -o pipefail
           {
             sleep 10
-            printf 'sendkey a\\n'
+            printf '%s\n' 'sendkey a'
             sleep 1
-            printf 'screendump kernel/build/nebula-screen.ppm\n'
+            printf '%s\n' 'screendump kernel/build/nebula-screen.ppm'
             sleep 1
-            printf 'quit\n'
+            printf '%s\n' 'quit'
           } | timeout 15s xvfb-run -a qemu-system-x86_64 \
               -machine q35 -m 256M -cdrom kernel/build/nebula-kernel.iso \
               -boot d -display sdl -monitor stdio \
