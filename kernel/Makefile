@@ -76,7 +76,7 @@ host-test: | $(BUILD)
 
 test: host-test iso
 	@rm -f $(BUILD)/serial.log; { \
-		sleep 0.5; printf 'sendkey a\n'; sleep 1; \
+		sleep 5.5; printf 'sendkey a\n'; sleep 1; \
 		printf 'sendkey h\nsendkey e\nsendkey l\nsendkey p\nsendkey ret\n'; sleep 0.5; \
 		printf 'sendkey v\nsendkey e\nsendkey r\nsendkey s\nsendkey i\nsendkey o\nsendkey n\nsendkey ret\n'; sleep 0.5; \
 		printf 'sendkey m\nsendkey e\nsendkey m\nsendkey i\nsendkey n\nsendkey f\nsendkey o\nsendkey ret\n'; sleep 0.5; \
