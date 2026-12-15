@@ -104,6 +104,7 @@ test: host-test iso
 		grep -q NEBULA_HEAP_GROWTH_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap growth marker'; exit 1; }; \
 		grep -q NEBULA_SCHEDULER_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo "Missing scheduler initialization marker"; exit 1; }; \
 		grep -q NEBULA_SCHEDULER_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo "Missing scheduler execution marker"; exit 1; }; \
+		grep -q NEBULA_SCHEDULER_STRESS_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo "Missing sustained scheduler stress marker"; exit 1; }; \\
 		grep -q NEBULA_HEAP_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap allocation marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_HEAP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap shell marker'; exit 1; }; \
 		grep -q NEBULA_PMM_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM allocation marker'; exit 1; }; \
