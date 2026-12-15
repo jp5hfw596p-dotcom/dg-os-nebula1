@@ -206,7 +206,7 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     nebula_console_init();
     serial_write("NEBULA_CONSOLE_OK\n");
     serial_write("\nDG OS NEBULA - ORIGINAL KERNEL\n");
-    serial_write("NEBULA Kernel v0.12 | x86_64 long mode\n");
+    serial_write("NEBULA Kernel v0.14 | x86_64 long mode\n");
 
     if (boot_magic != MB2_BOOT_MAGIC) {
         serial_write("ERROR: invalid Multiboot2 boot signature\n");
