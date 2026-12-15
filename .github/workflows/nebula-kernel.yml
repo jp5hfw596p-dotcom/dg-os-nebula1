@@ -48,11 +48,27 @@ jobs:
       - name: Boot kernel in QEMU and verify serial marker
         run: make -C kernel test
 
-      - name: Upload kernel ISO and serial log
+      - name: Capture QEMU desktop screenshot
+        run: |
+          rm -f kernel/build/nebula-screen.png
+          set -o pipefail
+          {
+            sleep 8
+            printf 'screendump kernel/build/nebula-screen.png\\n'
+            sleep 1
+            printf 'quit\\n'
+          } | timeout 15s xvfb-run -a qemu-system-x86_64 \\
+              -machine q35 -m 256M -cdrom kernel/build/nebula-kernel.iso \\
+              -boot d -display sdl -monitor stdio \\
+              -serial file:kernel/build/screenshot-serial.log \\
+              -no-reboot -no-shutdown
+          test -s kernel/build/nebula-screen.png
+          file kernel/build/nebula-screen.png
+\n      - name: Upload kernel ISO, serial log and screenshot
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nebula-kernel-v0.13
+          name: nebula-kernel-v0.14
           path: |
             kernel/build/nebula-kernel.iso
             kernel/build/serial.log
