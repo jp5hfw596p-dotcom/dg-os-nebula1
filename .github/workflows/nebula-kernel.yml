@@ -53,9 +53,9 @@ jobs:
           rm -f kernel/build/nebula-screen.ppm
           set -o pipefail
           {
-            sleep 5.5
-            printf 'sendkey a\n'
-            sleep 2.5
+            sleep 10
+            printf 'sendkey a\\n'
+            sleep 1
             printf 'screendump kernel/build/nebula-screen.ppm\n'
             sleep 1
             printf 'quit\n'
