@@ -1,14 +1,17 @@
 #include "scheduler.h"
 #include "heap.h"
 #define NEBULA_KERNEL_CODE_SELECTOR 0x08U
+#define NEBULA_KERNEL_DATA_SELECTOR 0x10U
 #define NEBULA_INITIAL_RFLAGS 0x202U
 
 typedef struct { uint64_t *context; void *stack; bool active; } scheduler_task_t;
 
 _Static_assert(sizeof(nebula_cpu_context_t) == NEBULA_CPU_CONTEXT_WORDS * sizeof(uint64_t),
-               "scheduler context must match 15 GPRs plus the 3-word same-ring IRETQ frame");
+               "scheduler context must match the complete x86-64 IRETQ frame");
 _Static_assert(offsetof(nebula_cpu_context_t, rip) == 15U * sizeof(uint64_t),
                "IRETQ RIP must immediately follow the 15 saved GPRs");
+_Static_assert(offsetof(nebula_cpu_context_t, rsp) == 18U * sizeof(uint64_t),
+               "IRETQ RSP must follow RIP, CS and RFLAGS");
 
 static scheduler_task_t tasks[NEBULA_SCHEDULER_MAX_TASKS + 1U];
 static size_t task_count;
@@ -31,8 +34,7 @@ bool nebula_scheduler_create(void (*entry)(void)) {
     void *stack = nebula_heap_alloc(NEBULA_SCHEDULER_STACK_SIZE);
     if (stack == NULL) return false;
 
-    /* SysV x86-64 function entry requires RSP % 16 == 8. The return
-       address occupies the first stack word after IRETQ consumes 18 words. */
+    /* Enter a SysV x86-64 function with RSP % 16 == 8. */
     uintptr_t top = ((uintptr_t)stack + NEBULA_SCHEDULER_STACK_SIZE) & ~(uintptr_t)0xFULL;
     uint64_t *return_slot = (uint64_t *)(top - sizeof(uint64_t));
     *return_slot = 0U;
@@ -46,8 +48,9 @@ bool nebula_scheduler_create(void (*entry)(void)) {
     context->rip = (uint64_t)(uintptr_t)entry;
     context->cs = NEBULA_KERNEL_CODE_SELECTOR;
     context->rflags = NEBULA_INITIAL_RFLAGS;
+    context->rsp = (uint64_t)(uintptr_t)return_slot;
+    context->ss = NEBULA_KERNEL_DATA_SELECTOR;
 
-    /* Same-CPL IRETQ leaves RSP at context + 18, i.e. return_slot. */
     tasks[slot].context = (uint64_t *)context;
     tasks[slot].stack = stack;
     tasks[slot].active = true;
