@@ -3,7 +3,7 @@
 #define NEBULA_KERNEL_CODE_SELECTOR 0x08U
 #define NEBULA_INITIAL_RFLAGS 0x202U
 typedef struct { uint64_t *context; void *stack; bool active; } scheduler_task_t;
-_Static_assert(sizeof(nebula_cpu_context_t) == 18U * sizeof(uint64_t), "interrupt context layout must match assembly SAVE_CONTEXT");
+_Static_assert(sizeof(nebula_cpu_context_t) == 20U * sizeof(uint64_t), "interrupt context layout must match assembly SAVE_CONTEXT");
 static scheduler_task_t tasks[NEBULA_SCHEDULER_MAX_TASKS + 1U];
 static size_t task_count;
 static size_t current_task;
@@ -31,6 +31,7 @@ bool nebula_scheduler_create(void (*entry)(void)) {
     context->rcx = 0U; context->rbx = 0U; context->rax = 0U;
     context->rip = (uint64_t)(uintptr_t)entry;
     context->cs = NEBULA_KERNEL_CODE_SELECTOR; context->rflags = NEBULA_INITIAL_RFLAGS;
+    context->rsp = (uint64_t)(uintptr_t)return_slot; context->ss = 0x10U;
     tasks[slot].context = (uint64_t *)context; tasks[slot].stack = stack; tasks[slot].active = true;
     ++task_count; return true;
 }
