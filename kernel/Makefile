@@ -76,7 +76,7 @@ host-test: | $(BUILD)
 
 test: host-test iso
 	@rm -f $(BUILD)/serial.log; { \
-		sleep 0.5; printf 'sendkey a\n'; sleep 1; \
+		sleep 5.5; printf 'sendkey a\n'; sleep 1; \
 		printf 'sendkey h\nsendkey e\nsendkey l\nsendkey p\nsendkey ret\n'; sleep 0.5; \
 		printf 'sendkey v\nsendkey e\nsendkey r\nsendkey s\nsendkey i\nsendkey o\nsendkey n\nsendkey ret\n'; sleep 0.5; \
 		printf 'sendkey m\nsendkey e\nsendkey m\nsendkey i\nsendkey n\nsendkey f\nsendkey o\nsendkey ret\n'; sleep 0.5; \
@@ -104,6 +104,7 @@ test: host-test iso
 		grep -q NEBULA_HEAP_GROWTH_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap growth marker'; exit 1; }; \
 		grep -q NEBULA_SCHEDULER_INIT_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo "Missing scheduler initialization marker"; exit 1; }; \
 		grep -q NEBULA_SCHEDULER_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo "Missing scheduler execution marker"; exit 1; }; \
+		grep -q NEBULA_SCHEDULER_STRESS_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo "Missing sustained scheduler stress marker"; exit 1; }; \
 		grep -q NEBULA_HEAP_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap allocation marker'; exit 1; }; \
 		grep -q NEBULA_SHELL_HEAP_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing heap shell marker'; exit 1; }; \
 		grep -q NEBULA_PMM_ALLOC_OK $(BUILD)/serial.log || { cat $(BUILD)/serial.log; echo 'Missing PMM allocation marker'; exit 1; }; \

@@ -206,7 +206,7 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
     nebula_console_init();
     serial_write("NEBULA_CONSOLE_OK\n");
     serial_write("\nDG OS NEBULA - ORIGINAL KERNEL\n");
-    serial_write("NEBULA Kernel v0.12 | x86_64 long mode\n");
+    serial_write("NEBULA Kernel v0.14 | x86_64 long mode\n");
 
     if (boot_magic != MB2_BOOT_MAGIC) {
         serial_write("ERROR: invalid Multiboot2 boot signature\n");
@@ -347,6 +347,26 @@ void kernel_main(uint32_t boot_magic, uint32_t boot_info) {
         serial_write("ERROR: scheduler did not run both tasks\n");
         halt_forever();
     }
+
+    /* Exercise real PIT-driven task switches for five seconds in QEMU. */
+    const uint64_t stress_a_start = scheduler_task_a_runs;
+    const uint64_t stress_b_start = scheduler_task_b_runs;
+    const uint64_t stress_tick_target = nebula_timer_ticks() + 500U;
+    while (nebula_timer_ticks() < stress_tick_target) __asm__ volatile ("hlt");
+    const uint64_t stress_a_delta = scheduler_task_a_runs - stress_a_start;
+    const uint64_t stress_b_delta = scheduler_task_b_runs - stress_b_start;
+    serial_write("Scheduler stress ticks completed: ");
+    serial_write_u64(nebula_timer_ticks());
+    serial_write("\nTask A loop iterations: ");
+    serial_write_u64(stress_a_delta);
+    serial_write("\nTask B loop iterations: ");
+    serial_write_u64(stress_b_delta);
+    serial_write("\n");
+    if (stress_a_delta < 1000U || stress_b_delta < 1000U) {
+        serial_write("ERROR: sustained preemptive scheduler progress too low\n");
+        halt_forever();
+    }
+    serial_write("NEBULA_SCHEDULER_STRESS_OK\n");
     serial_write("Keyboard IRQ events observed: ");
     serial_write_u64(nebula_keyboard_interrupt_count());
     serial_write("\n");
