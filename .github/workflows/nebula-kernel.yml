@@ -43,7 +43,7 @@ jobs:
       - name: Verify UEFI boot image is present
         run: |
           xorriso -indev kernel/build/nebula-kernel.iso -report_el_torito plain | tee kernel/build/el-torito-report.txt
-          grep -qi '0xef' kernel/build/el-torito-report.txt
+          grep -qi 'UEFI' kernel/build/el-torito-report.txt
 
       - name: Boot kernel with UEFI firmware in QEMU
         run: |
