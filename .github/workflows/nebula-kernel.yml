@@ -110,7 +110,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nebula-kernel-v0.14
+          name: nebula-kernel-v0.15
           path: |
             kernel/build/nebula-kernel.iso
             kernel/build/serial.log
