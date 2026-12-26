@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            gcc binutils make nasm grub-pc-bin xorriso mtools \
+            gcc binutils make nasm grub-pc-bin grub-efi-amd64-bin ovmf xorriso mtools \
             qemu-system-x86 qemu-system-gui xvfb
 
       - name: Build bootable kernel ISO
@@ -39,6 +39,37 @@ jobs:
 
       - name: Verify Multiboot2 header
         run: grub-file --is-x86-multiboot2 kernel/build/kernel.elf
+
+      - name: Verify UEFI boot image is present
+        run: |
+          xorriso -indev kernel/build/nebula-kernel.iso -report_el_torito plain | tee kernel/build/el-torito-report.txt
+          grep -qi '0xef' kernel/build/el-torito-report.txt
+
+      - name: Boot kernel with UEFI firmware in QEMU
+        run: |
+          set -eu
+          OVMF_CODE="$(find /usr/share/OVMF -maxdepth 1 -type f \\( -name 'OVMF_CODE_4M.fd' -o -name 'OVMF_CODE.fd' \\) | sort | head -n 1)"
+          OVMF_VARS_TEMPLATE="$(find /usr/share/OVMF -maxdepth 1 -type f \\( -name 'OVMF_VARS_4M.fd' -o -name 'OVMF_VARS.fd' \\) | sort | head -n 1)"
+          test -n "$OVMF_CODE"
+          test -n "$OVMF_VARS_TEMPLATE"
+          cp "$OVMF_VARS_TEMPLATE" kernel/build/OVMF_VARS.fd
+          rm -f kernel/build/uefi-serial.log
+          set +e
+          timeout 30s qemu-system-x86_64 \\
+            -machine q35,accel=tcg -m 256M \\
+            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \\
+            -drive if=pflash,format=raw,file=kernel/build/OVMF_VARS.fd \\
+            -cdrom kernel/build/nebula-kernel.iso -boot d \\
+            -display none -serial file:kernel/build/uefi-serial.log -monitor none \\
+            -no-reboot -no-shutdown
+          qemu_status=$?
+          set -e
+          if [ "$qemu_status" -ne 0 ] && [ "$qemu_status" -ne 124 ]; then
+            exit "$qemu_status"
+          fi
+          grep -q NEBULA_PAGING_INIT_OK kernel/build/uefi-serial.log
+          grep -q NEBULA_SCHEDULER_STRESS_OK kernel/build/uefi-serial.log
+          grep -q NEBULA_KERNEL_OK kernel/build/uefi-serial.log
 
       - name: Inspect interrupt return instruction
         run: |
@@ -85,5 +116,7 @@ jobs:
             kernel/build/serial.log
             kernel/build/nebula-screen.ppm
             kernel/build/screenshot-serial.log
+            kernel/build/uefi-serial.log
+            kernel/build/el-torito-report.txt
           if-no-files-found: error
           retention-days: 14
