@@ -48,19 +48,19 @@ jobs:
       - name: Boot kernel with UEFI firmware in QEMU
         run: |
           set -eu
-          OVMF_CODE="$(find /usr/share/OVMF -maxdepth 1 -type f \\( -name 'OVMF_CODE_4M.fd' -o -name 'OVMF_CODE.fd' \\) | sort | head -n 1)"
-          OVMF_VARS_TEMPLATE="$(find /usr/share/OVMF -maxdepth 1 -type f \\( -name 'OVMF_VARS_4M.fd' -o -name 'OVMF_VARS.fd' \\) | sort | head -n 1)"
+          OVMF_CODE="$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -n 1)"
+          OVMF_VARS_TEMPLATE="$(ls /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd 2>/dev/null | head -n 1)"
           test -n "$OVMF_CODE"
           test -n "$OVMF_VARS_TEMPLATE"
           cp "$OVMF_VARS_TEMPLATE" kernel/build/OVMF_VARS.fd
           rm -f kernel/build/uefi-serial.log
           set +e
-          timeout 30s qemu-system-x86_64 \\
-            -machine q35,accel=tcg -m 256M \\
-            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \\
-            -drive if=pflash,format=raw,file=kernel/build/OVMF_VARS.fd \\
-            -cdrom kernel/build/nebula-kernel.iso -boot d \\
-            -display none -serial file:kernel/build/uefi-serial.log -monitor none \\
+          timeout 30s qemu-system-x86_64 \
+            -machine q35,accel=tcg -m 256M \
+            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+            -drive if=pflash,format=raw,file=kernel/build/OVMF_VARS.fd \
+            -cdrom kernel/build/nebula-kernel.iso -boot d \
+            -display none -serial file:kernel/build/uefi-serial.log -monitor none \
             -no-reboot -no-shutdown
           qemu_status=$?
           set -e
